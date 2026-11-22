@@ -36,6 +36,7 @@ header button{border:0;border-radius:8px;padding:8px 10px;font-size:13px;backgro
 .mbtn{border:0;background:#2e7d32;color:#fff;padding:10px;border-radius:8px;font-size:14px;width:100%;margin-top:6px}
 .mbtn.gray{background:#999}
 select,input[type=date],input[type=file]{padding:8px;font-size:15px;border:1px solid #bbb;border-radius:8px;width:100%;margin:6px 0}
+.sheet input:not([type=checkbox]):not([type=radio]):not([type=number]):not([type=file]):not([type=date]){width:100%;padding:8px;font-size:15px;border:1px solid #bbb;border-radius:8px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -47,12 +48,16 @@ select,input[type=date],input[type=file]{padding:8px;font-size:15px;border:1px s
   <button class="btn" onclick="login()">เข้าสู่ระบบ</button>
 </div>
 <div id="app" style="display:none">
-  <header><h1>ออเดอร์เข้า</h1><div><a href="dashboard.html" style="background:#fff;color:#2e7d32;border-radius:8px;padding:8px 10px;font-size:13px;text-decoration:none;margin-left:6px">แดชบอร์ด</a><button onclick="openMenu()">จัดการเมนู</button><button onclick="openPhoto()">รูปเมนู</button><button onclick="openSales()">ยอดขาย</button><button onclick="setHours()">เวลาเปิด-ปิด</button><button onclick="toggleShop()" id="shopbtn">รับออเดอร์: ...</button><button onclick="connectBT()" id="btbtn">ต่อเครื่องพิมพ์</button><button onclick="testPrint()">ทดสอบพิมพ์</button><button onclick="toggleSound()" id="sbtn">เสียง: ปิด</button></div></header>
+  <header><h1>ออเดอร์เข้า</h1><div><button onclick="openRcHub()">ใบเสร็จ</button><a href="dashboard.html" style="background:#fff;color:#2e7d32;border-radius:8px;padding:8px 10px;font-size:13px;text-decoration:none;margin-left:6px">แดชบอร์ด</a><button onclick="openRcHub()">ใบเสร็จ</button><button onclick="openMenu()">จัดการเมนู</button><button onclick="openPhoto()">รูปเมนู</button><button onclick="openSales()">ยอดขาย</button><button onclick="setHours()">เวลาเปิด-ปิด</button><button onclick="toggleShop()" id="shopbtn">รับออเดอร์: ...</button><button onclick="connectBT()" id="btbtn">ต่อเครื่องพิมพ์</button><button onclick="testPrint()">ทดสอบพิมพ์</button><button onclick="toggleSound()" id="sbtn">เสียง: ปิด</button></div></header>
   <div id="st"></div>
   <div id="list"></div>
+<div class="modal" id="mRc"><div class="sheet" id="sRc"></div></div>
+<div class="modal" id="mEd"><div class="sheet" id="sEd"></div></div>
 <div class="modal" id="mMenu"><div class="sheet" id="sMenu"></div></div>
 <div class="modal" id="mPhoto"><div class="sheet" id="sPhoto"></div></div>
 <div class="modal" id="mSales"><div class="sheet" id="sSales"></div></div>
+<div class="modal" id="mRc"><div class="sheet" id="sRc"></div></div>
+<div class="modal" id="mEd"><div class="sheet" id="sEd"></div></div>
 </div>
 <script>
 // ===== ตั้งค่า (แก้ตรงนี้) =====
@@ -69,7 +74,7 @@ async function login(){
   const j = await r.json();
   if(!j.access_token){alert("เข้าสู่ระบบไม่สำเร็จ");return;}
   token = j.access_token; $("login").style.display="none"; $("app").style.display="block";
-  poll(); setInterval(poll, 4000); loadShop(); setInterval(loadShop, 30000); loadMenuAll(); loadCatsPromos();
+  poll(); setInterval(poll, 4000); loadShop(); setInterval(loadShop, 30000); loadMenuAll(); loadCatsPromos(); loadShopInfo(); loadShopInfo();
 }
 async function poll(){
   try{
@@ -92,16 +97,17 @@ function beep(){
 function toggleSound(){ sound=!sound; $("sbtn").textContent="เสียง: "+(sound?"เปิด":"ปิด"); if(sound) beep(); }
 function line(c){ return [c.sweet?"หวาน "+c.sweet:"", ...(c.tops||[]), c.blend?"ปั่น":"", c.shot?"เพิ่มช็อต":"", c.note].filter(Boolean).join(" / "); }
 function draw(){
-  $("list").innerHTML = orders.map(o=>`<div class="card ${o.status==='done'?'done':''} ${o.paid?'paid':''}">
-    <div class="row"><span class="q">คิว ${o.id} · ${o.nickname}</span><b>${o.total} ฿</b></div>
-    <div class="small">${new Date(o.created_at).toLocaleTimeString("th-TH")} · <b style="color:${o.pay_method==='cash'?'#c62828':'#1565c0'}">${o.pay_method==='cash'?'เงินสด':'พร้อมเพย์'}</b> · ${o.paid?"จ่ายแล้ว":"ยังไม่จ่าย"} · ${o.status==='done'?'เสร็จแล้ว':o.status==='making'?'กำลังทำ':'ใหม่'}</div>
-    ${(o.items||[]).map(c=>`<div class="it"><b>${c.name}</b> x${c.qty}<br><span class="small">${line(c)}</span></div>`).join("")}
-    <div class="acts">
+  $("list").innerHTML = orders.map(o=>{ const cx = !!o.cancelled; return `<div class="card ${(o.status==='done'||cx)?'done':''} ${o.paid?'paid':''}">
+    <div class="row"><span class="q">คิว ${o.id} · ${esc(o.nickname)}</span><b>${o.total} ฿</b></div>
+    <div class="small">${new Date(o.created_at).toLocaleTimeString("th-TH")} · <b style="color:${o.pay_method==='cash'?'#c62828':'#1565c0'}">${o.pay_method==='cash'?'เงินสด':'พร้อมเพย์'}</b> · ${o.paid?"จ่ายแล้ว":"ยังไม่จ่าย"} · ${cx?'<b style="color:#c62828">ยกเลิกแล้ว</b>':o.status==='done'?'เสร็จแล้ว':o.status==='making'?'กำลังทำ':'ใหม่'}${o.edit_count>0?' · แก้ไข '+o.edit_count+' ครั้ง':''}</div>
+    ${(o.items||[]).map(c=>`<div class="it"><b>${esc(c.name)}</b> x${c.qty}<br><span class="small">${esc(line(c))}</span></div>`).join("")}
+    ${cx && o.cancel_reason ? `<div class="small">เหตุผล: ${esc(o.cancel_reason)}</div>` : ""}
+    <div class="acts">${cx ? (o.paid?`<button class="b2" onclick="openOrderReceiptAny(${o.id})">ใบเสร็จ</button>`:"") : `
       <button class="b3" onclick="printOrder(${o.id})">ปริ้น</button>
-      ${o.paid?"":`<button class="b2" onclick="setO(${o.id},{paid:true})">รับเงินแล้ว</button>`}
+      ${o.paid ? `<button class="b2" onclick="openOrderReceipt(${o.id})">ใบเสร็จ</button>` : `<button class="b2" onclick="payOrder(${o.id})">รับเงินแล้ว</button><button class="b1" onclick="startEdit(${o.id})">แก้ไข</button><button class="b1" style="background:#c62828" onclick="cancelUnpaid(${o.id})">ยกเลิก</button>`}
       ${o.status==='new'?`<button class="b1" onclick="setO(${o.id},{status:'making'})">เริ่มทำ</button>`:""}
-      ${o.status!=='done'?`<button class="b1" onclick="setO(${o.id},{status:'done'})">เสร็จ</button>`:""}
-    </div></div>`).join("") || '<p style="text-align:center" class="small">ยังไม่มีออเดอร์</p>';
+      ${o.status!=='done'?`<button class="b1" onclick="setO(${o.id},{status:'done'})">เสร็จ</button>`:""}`}
+    </div></div>`; }).join("") || '<p style="text-align:center" class="small">ยังไม่มีออเดอร์</p>';
 }
 let shopOpen = true, shopS = {accepting:true, open_time:null, close_time:null};
 function bkkHM(){ return new Date(Date.now()+7*3600000).toISOString().slice(11,16); }
@@ -421,6 +427,248 @@ async function deletePromo(id){
   if(!confirm("ลบโปรโมชั่นนี้?")) return;
   await fetch(SUPABASE_URL+"/rest/v1/promotions?id=eq."+id,{method:"DELETE",headers:H()});
   await loadCatsPromos(); openPromos();
+}
+// ===== ใบเสร็จ / แก้ไขออเดอร์ / ยกเลิกบิล =====
+const E_TOPS = [["ไข่มุก",0],["บุกบาชูก้า",10],["วิปครีมหมวก",15]];
+const E_SHOT = 15;
+const E_SWEET = ["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"];
+const E_SWEET3 = ["0","50","100"];
+let SHOPINFO = {shop_name:SHOP_NAME, address:"", phone:"", tax_id:"", receipt_footer:"ขอบคุณที่อุดหนุน"};
+let CUR_RC = null, EDIT = null;
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function pad(n,w){ return String(n).padStart(w,"0"); }
+function bkkStr(iso){ return new Date(iso).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"}); }
+async function errText(r){ let t = await r.text(); try{ const j=JSON.parse(t); t = j.message || t; }catch(e){} return t; }
+
+async function loadShopInfo(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer",{headers:H()});
+    const j = await r.json(); if(Array.isArray(j) && j[0]) SHOPINFO = {...SHOPINFO, ...j[0]};
+  }catch(e){}
+}
+function receiptText(rc){
+  const L=[], S=SHOPINFO, D="--------------------------------";
+  L.push(S.shop_name || SHOP_NAME);
+  if(S.address) L.push(S.address);
+  if(S.phone) L.push("โทร "+S.phone);
+  if(S.tax_id) L.push("เลขผู้เสียภาษี "+S.tax_id);
+  L.push(D);
+  L.push(rc.status==="void" ? "ใบเสร็จ (ยกเลิกแล้ว)" : "ใบเสร็จรับเงิน");
+  L.push("เลขที่ "+pad(rc.receipt_no,6));
+  if(rc.replaces_receipt_no) L.push("แทนใบเสร็จเลขที่ "+pad(rc.replaces_receipt_no,6));
+  L.push(bkkStr(rc.issued_at));
+  L.push("คิว "+rc.order_id+"  "+(rc.nickname||""));
+  L.push(D);
+  for(const c of (rc.items||[])){ L.push(c.name); L.push("  "+c.qty+" x "+c.unit+" = "+(c.unit*c.qty)); const d=line(c); if(d) L.push("  "+d); }
+  L.push(D);
+  L.push("รวม "+rc.total+" บาท");
+  L.push("ชำระโดย "+(rc.pay_method==="cash"?"เงินสด":"พร้อมเพย์"));
+  if(Number(rc.extra_paid)>0) L.push("ชำระเพิ่ม "+rc.extra_paid+" บาท");
+  if(rc.status==="void"){
+    L.push(D); L.push("*** ยกเลิก "+(rc.voided_at?bkkStr(rc.voided_at):"")+" ***");
+    if(rc.void_reason) L.push("เหตุผล: "+rc.void_reason);
+    if(Number(rc.refund_amount)>0) L.push("คืนเงิน "+rc.refund_amount+" บาท ("+(rc.refund_method==="cash"?"เงินสด":"โอนคืน")+")");
+  }
+  if(S.receipt_footer){ L.push(D); L.push(S.receipt_footer); }
+  L.push("","","");
+  return L.join("\n");
+}
+async function printRaw(text){
+  if(chr){
+    try{
+      const init = new Uint8Array([0x1B,0x40, 0x1B,0x74,0x16]);
+      const body = tis620(text);
+      const all = new Uint8Array(init.length+body.length); all.set(init,0); all.set(body,init.length);
+      await sendBT(all); return;
+    }catch(e){ alert("พิมพ์ผ่านบลูทูธไม่สำเร็จ ใช้หน้าต่างพิมพ์แทน\n"+e.message); }
+  }
+  const w = window.open("","_blank","width=320,height=600");
+  if(!w){ alert("เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป"); return; }
+  w.document.write("<html><head><meta charset='utf-8'><style>@page{size:58mm auto;margin:2mm}body{font-family:sans-serif;font-size:12px;width:54mm}pre{white-space:pre-wrap;margin:0}</style></head><body><pre>"+esc(text)+"</pre></body></html>");
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
+}
+
+// ----- หน้ารวมใบเสร็จ -----
+function openRcHub(){
+  $("sRc").innerHTML = `<h3>ใบเสร็จ</h3>
+    <button class="mbtn" onclick="openShopInfo()">ข้อมูลร้านบนใบเสร็จ</button>
+    <label style="display:block;margin:10px 0"><input type="checkbox" ${lsGet("autoReceipt")==="1"?"checked":""} onchange="lsSet('autoReceipt', this.checked?'1':'0')"> พิมพ์ใบเสร็จอัตโนมัติเมื่อกด "รับเงินแล้ว"</label>
+    <label class="small">ค้นหาตามวันที่</label><input type="date" id="rcDate" value="${bkkDate(0)}" onchange="listReceipts()">
+    <input id="rcNo" placeholder="หรือพิมพ์เลขที่ใบเสร็จ" inputmode="numeric" oninput="listReceipts()">
+    <div id="rcList" class="small">กำลังโหลด...</div>
+    <button class="mbtn gray" onclick="closeM('mRc')">ปิด</button>`;
+  $("mRc").classList.add("show"); listReceipts();
+}
+async function listReceipts(){
+  const no = ($("rcNo").value||"").trim(), d = $("rcDate").value;
+  let url = SUPABASE_URL+"/rest/v1/receipts?select=receipt_no,order_id,nickname,total,status,issued_at,replaces_receipt_no&order=receipt_no.desc&limit=200";
+  if(/^\d+$/.test(no)) url += "&receipt_no=eq."+Number(no);
+  else url += "&issued_at=gte."+encodeURIComponent(d+"T00:00:00+07:00")+"&issued_at=lte."+encodeURIComponent(d+"T23:59:59.999+07:00");
+  try{
+    const r = await fetch(url,{headers:H()}); const j = await r.json();
+    if(!Array.isArray(j)){ $("rcList").textContent = "โหลดไม่สำเร็จ (ต้องรัน SQL ใบเสร็จก่อน)"; return; }
+    $("rcList").innerHTML = j.length ? j.map(x=>`<div onclick="openReceiptNo(${x.receipt_no},'hub')" style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:9px 0;${x.status==='void'?'opacity:.55':''}"><span><b>${pad(x.receipt_no,6)}</b> · คิว ${x.order_id} · ${esc(x.nickname||"")}${x.status==='void'?' · <span style="color:#c62828">ยกเลิก</span>':''}</span><span>${x.total} ฿</span></div>`).join("") : "ไม่พบใบเสร็จ";
+  }catch(e){ $("rcList").textContent = "โหลดไม่สำเร็จ"; }
+}
+function openShopInfo(){
+  const S = SHOPINFO;
+  $("sRc").innerHTML = `<h3>ข้อมูลร้านบนใบเสร็จ</h3>
+    <label class="small">ชื่อร้าน</label><input id="siN" value="${esc(S.shop_name)}">
+    <label class="small">ที่อยู่</label><input id="siA" value="${esc(S.address)}">
+    <label class="small">เบอร์โทร</label><input id="siP" value="${esc(S.phone)}">
+    <label class="small">เลขผู้เสียภาษี (ถ้ามี)</label><input id="siT" value="${esc(S.tax_id)}">
+    <label class="small">ข้อความท้ายใบเสร็จ</label><input id="siF" value="${esc(S.receipt_footer)}">
+    <button class="mbtn" onclick="saveShopInfo()">บันทึก</button>
+    <button class="mbtn gray" onclick="openRcHub()">กลับ</button>`;
+  $("mRc").classList.add("show");
+}
+async function saveShopInfo(){
+  const body = {shop_name:$("siN").value.trim(), address:$("siA").value.trim(), phone:$("siP").value.trim(), tax_id:$("siT").value.trim(), receipt_footer:$("siF").value.trim()};
+  const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify(body)});
+  if(!r.ok){ alert("บันทึกไม่สำเร็จ "+(await errText(r))); return; }
+  await loadShopInfo(); openRcHub();
+}
+
+// ----- ดูและพิมพ์ใบเสร็จ -----
+async function fetchActiveReceipt(orderId){
+  try{ const r=await fetch(SUPABASE_URL+"/rest/v1/receipts?order_id=eq."+orderId+"&status=eq.active&select=*",{headers:H()}); const j=await r.json(); return Array.isArray(j)?j[0]:null; }catch(e){ return null; }
+}
+async function openReceiptNo(no, back){
+  const r = await fetch(SUPABASE_URL+"/rest/v1/receipts?receipt_no=eq."+no+"&select=*",{headers:H()}); const j = await r.json();
+  if(!Array.isArray(j) || !j[0]){ alert("ไม่พบใบเสร็จ"); return; }
+  showReceipt(j[0], back);
+}
+async function openOrderReceipt(orderId){
+  const rc = await fetchActiveReceipt(orderId);
+  if(!rc){ alert("ยังไม่มีใบเสร็จของออเดอร์นี้ (ตรวจว่ารัน SQL ใบเสร็จแล้ว)"); return; }
+  showReceipt(rc, "close");
+}
+function showReceipt(rc, back){
+  CUR_RC = rc;
+  $("sRc").innerHTML = `<h3>ใบเสร็จ ${pad(rc.receipt_no,6)} ${rc.status==="void"?'<span style="color:#c62828">(ยกเลิก)</span>':''}</h3>
+    <pre style="background:#fafafa;border:1px solid #eee;padding:8px;font-size:12px;white-space:pre-wrap;margin:6px 0">${esc(receiptText(rc))}</pre>
+    <button class="mbtn" onclick="printRaw(receiptText(CUR_RC))">พิมพ์ใบเสร็จ</button>
+    ${rc.status==="active" ? `<button class="mbtn" style="background:#1565c0" onclick="startReissue(${rc.order_id})">แก้ไขบิล (ออกใบใหม่)</button><button class="mbtn" style="background:#c62828" onclick="cancelForm()">ยกเลิกใบเสร็จและคืนเงิน</button>` : ""}
+    <button class="mbtn gray" onclick="${back==='hub'?'openRcHub()':"closeM('mRc')"}">กลับ</button>`;
+  $("mRc").classList.add("show");
+}
+
+// ----- ยกเลิกบิลที่จ่ายแล้ว -----
+function cancelForm(){
+  const rc = CUR_RC;
+  $("sRc").innerHTML = `<h3>ยกเลิกใบเสร็จ ${pad(rc.receipt_no,6)}</h3>
+    <p class="small">ยอด ${rc.total} บาท จะถูกหักออกจากยอดขายทั้งบิล</p>
+    <label class="small">เหตุผล (จำเป็น)</label><input id="cxR">
+    <label class="small">คืนเงินโดย</label><select id="cxM"><option value="cash">เงินสด</option><option value="promptpay">โอนคืน</option></select>
+    <button class="mbtn" style="background:#c62828" onclick="doCancelPaid()">ยืนยันยกเลิกและคืนเงิน</button>
+    <button class="mbtn gray" onclick="showReceipt(CUR_RC,'close')">กลับ</button>`;
+}
+async function doCancelPaid(){
+  const reason = $("cxR").value.trim(); if(!reason){ alert("ใส่เหตุผลก่อนครับ"); return; }
+  const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/cancel_paid_order",{method:"POST",headers:H(),body:JSON.stringify({p_order_id:CUR_RC.order_id,p_reason:reason,p_refund_method:$("cxM").value})});
+  if(!r.ok){ alert("ไม่สำเร็จ: "+(await errText(r))); return; }
+  await poll(); openReceiptNo(CUR_RC.receipt_no, "close");
+}
+// ----- ยกเลิกออเดอร์ที่ยังไม่จ่าย -----
+async function cancelUnpaid(id){
+  const reason = prompt("เหตุผลที่ยกเลิกออเดอร์นี้", ""); if(reason===null) return;
+  const r = await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id+"&paid=eq.false&cancelled=eq.false",{method:"PATCH",headers:{...H(),Prefer:"return=representation"},body:JSON.stringify({cancelled:true,cancel_reason:reason.trim()||null,cancelled_at:new Date().toISOString()})});
+  if(!r.ok){ alert("ไม่สำเร็จ: "+(await errText(r))); return; }
+  const j = await r.json(); if(!j.length) alert("ยกเลิกไม่ได้ ออเดอร์ถูกจ่ายเงินหรือยกเลิกไปแล้ว");
+  poll();
+}
+async function openOrderReceiptAny(orderId){
+  const r = await fetch(SUPABASE_URL+"/rest/v1/receipts?order_id=eq."+orderId+"&order=receipt_no.desc&limit=1&select=*",{headers:H()}); const j = await r.json();
+  if(Array.isArray(j) && j[0]) showReceipt(j[0],"close"); else alert("ไม่พบใบเสร็จ");
+}
+async function payOrder(id){
+  await setO(id,{paid:true});
+  if(lsGet("autoReceipt")==="1"){ const rc = await fetchActiveReceipt(id); if(rc) printRaw(receiptText(rc)); }
+}
+
+// ----- แก้ไขออเดอร์ (ยังไม่จ่าย) และแก้ไขบิล (จ่ายแล้ว) -----
+async function loadOrder(id){
+  const r = await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id+"&select=*",{headers:H()}); const j = await r.json();
+  return Array.isArray(j) ? j[0] : null;
+}
+async function startEdit(id){
+  const o = await loadOrder(id);
+  if(!o || o.paid || o.cancelled){ alert("แก้ไขไม่ได้ ออเดอร์จ่ายเงินหรือยกเลิกไปแล้ว"); poll(); return; }
+  EDIT = {id:o.id, mode:"edit", items:JSON.parse(JSON.stringify(o.items||[])), editCount:o.edit_count||0, origTotal:Number(o.total)};
+  renderEditor();
+}
+async function startReissue(id){
+  const o = await loadOrder(id);
+  if(!o || !o.paid || o.cancelled){ alert("แก้ไขบิลนี้ไม่ได้"); return; }
+  closeM("mRc");
+  EDIT = {id:o.id, mode:"reissue", items:JSON.parse(JSON.stringify(o.items||[])), editCount:o.edit_count||0, origTotal:Number(o.total)};
+  renderEditor();
+}
+function eTotal(){ return EDIT.items.reduce((a,c)=>a+Number(c.unit)*Number(c.qty),0); }
+function renderEditor(){
+  const re = EDIT.mode==="reissue";
+  const actives = MENU_ALL.filter(m=>m.active);
+  $("sEd").innerHTML = `<h3>${re?"แก้ไขบิลที่จ่ายแล้ว (ออกใบเสร็จใหม่)":"แก้ไขออเดอร์ คิว "+EDIT.id}</h3>
+    ${re?'<p class="small">ใบเสร็จเดิมจะถูกยกเลิก แล้วออกใบใหม่เลขถัดไป ยอดขายจะถูกแก้ตามบิลใหม่</p>':""}
+    <div id="eLines"></div>
+    <div style="margin-top:10px;border-top:2px solid #eee;padding-top:8px"><b>เพิ่มรายการ</b>
+      <select id="aItem" onchange="aOpts()">${actives.map(m=>`<option value="${m.idx}">${esc(m.n)} (${m.p})</option>`).join("")}</select>
+      <div id="aOpts"></div>
+      <button class="mbtn" onclick="aAdd()">+ เพิ่มเข้าบิล</button></div>
+    ${re?`<div style="margin-top:10px;border-top:2px solid #eee;padding-top:8px"><label class="small">เหตุผลที่แก้ไข (จำเป็น)</label><input id="rsR"><label class="small">ถ้ายอดลดลง คืนเงินโดย</label><select id="rsM"><option value="cash">เงินสด</option><option value="promptpay">โอนคืน</option></select></div>`:""}
+    <button class="mbtn" onclick="${re?"saveReissue()":"saveEdit()"}">${re?"ยืนยันออกใบเสร็จใหม่":"บันทึกการแก้ไข"}</button>
+    <button class="mbtn gray" onclick="closeM('mEd')">ยกเลิก</button>`;
+  $("mEd").classList.add("show");
+  renderLines(); if(actives.length) aOpts();
+}
+function renderLines(){
+  const re = EDIT.mode==="reissue", total = eTotal();
+  let diff = "";
+  if(re){ const d = total - EDIT.origTotal; diff = `<p class="small">ยอดเดิม ${EDIT.origTotal} ฿ → ยอดใหม่ ${total} ฿ · ${d<0?"ต้องคืนลูกค้า "+(-d)+" ฿":d>0?"ลูกค้าจ่ายเพิ่ม "+d+" ฿":"ยอดเท่าเดิม"}</p>`; }
+  $("eLines").innerHTML = (EDIT.items.length ? EDIT.items.map((c,i)=>`<div style="border-bottom:1px solid #eee;padding:7px 0">
+      <b>${esc(c.name)}</b> <span class="small">${esc(line(c))}</span>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap">
+        <button class="small" onclick="eQty(${i},-1)">−</button><b>${c.qty}</b><button class="small" onclick="eQty(${i},1)">+</button>
+        <span class="small">ราคาต่อแก้ว</span><input type="number" min="0" value="${c.unit}" style="width:80px;margin:0;padding:6px" onchange="ePrice(${i},this.value)">
+        <button class="small" onclick="eDel(${i})">ลบ</button></div></div>`).join("") : '<p class="small">ยังไม่มีรายการ</p>')
+    + `<div style="display:flex;justify-content:space-between;margin-top:8px"><b>รวม</b><b>${total} ฿</b></div>` + diff;
+}
+function eQty(i,d){ EDIT.items[i].qty = Math.max(1, Number(EDIT.items[i].qty)+d); renderLines(); }
+function ePrice(i,v){ const n=Number(v); if(!(n>=0)){ renderLines(); return; } EDIT.items[i].unit = n; EDIT.items[i].promo = ""; renderLines(); }
+function eDel(i){ EDIT.items.splice(i,1); renderLines(); }
+function aOpts(){
+  const m = MENU_ALL.find(x=>String(x.idx)===$("aItem").value); if(!m){ $("aOpts").innerHTML=""; return; }
+  let h = "";
+  if(m.s||m.s3){ const L = m.s3 ? E_SWEET3 : E_SWEET; h += `<label class="small">ความหวาน</label><select id="aSw">${L.map(s=>`<option ${s===(m.s3?"100":"100 (หวานปกติ)")?"selected":""}>${s}</option>`).join("")}</select>`; }
+  if(m.t) h += `<div class="small">ท็อปปิ้ง</div>` + E_TOPS.map((t,k)=>`<label style="display:block"><input type="checkbox" class="aTp" value="${k}"> ${t[0]}${t[1]?" +"+t[1]:" ฟรี"}</label>`).join("");
+  if(m.b) h += `<label style="display:block"><input type="checkbox" id="aBl"> ปั่นเพิ่ม +${m.b}</label>`;
+  if(m.k) h += `<label style="display:block"><input type="checkbox" id="aSh"> เพิ่มช็อตกาแฟ +${E_SHOT}</label>`;
+  h += `<label class="small">หมายเหตุ</label><input id="aNt"><label class="small">จำนวน</label><input type="number" id="aQ" min="1" value="1" style="width:80px">`;
+  $("aOpts").innerHTML = h;
+}
+function aAdd(){
+  const m = MENU_ALL.find(x=>String(x.idx)===$("aItem").value); if(!m) return;
+  const tops = [...document.querySelectorAll(".aTp:checked")].map(e=>E_TOPS[+e.value]);
+  const blend = $("aBl") && $("aBl").checked ? Number(m.b) : 0, shot = $("aSh") && $("aSh").checked ? E_SHOT : 0;
+  const qty = Math.max(1, parseInt($("aQ").value)||1);
+  EDIT.items.push({idx:m.idx, promo:"", name:m.n, sweet:$("aSw")?$("aSw").value:"", tops:tops.map(t=>t[0]), blend:!!blend, shot:!!shot, note:($("aNt").value||"").trim(), qty, unit: Number(m.p)+tops.reduce((a,t)=>a+t[1],0)+blend+shot});
+  renderLines();
+}
+async function saveEdit(){
+  if(!EDIT.items.length){ alert("ต้องมีอย่างน้อย 1 รายการ ถ้าไม่ต้องการออเดอร์นี้ให้กดยกเลิกออเดอร์"); return; }
+  const r = await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+EDIT.id+"&paid=eq.false&cancelled=eq.false",{method:"PATCH",headers:{...H(),Prefer:"return=representation"},body:JSON.stringify({items:EDIT.items,total:eTotal(),edit_count:EDIT.editCount+1})});
+  if(!r.ok){ alert("บันทึกไม่สำเร็จ: "+(await errText(r))); return; }
+  const j = await r.json(); if(!j.length){ alert("แก้ไขไม่ได้ ออเดอร์ถูกจ่ายเงินหรือยกเลิกไปแล้ว"); closeM("mEd"); poll(); return; }
+  closeM("mEd"); await poll();
+  if(confirm("แก้ไขแล้ว พิมพ์ใบสั่งใหม่เข้าครัวเลยไหม")) printOrder(EDIT.id);
+}
+async function saveReissue(){
+  if(!EDIT.items.length){ alert("ต้องมีอย่างน้อย 1 รายการ ถ้าจะยกเลิกทั้งบิลให้ใช้ปุ่มยกเลิกใบเสร็จ"); return; }
+  const reason = $("rsR").value.trim(); if(!reason){ alert("ใส่เหตุผลที่แก้ไขก่อนครับ"); return; }
+  const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/reissue_order",{method:"POST",headers:H(),body:JSON.stringify({p_order_id:EDIT.id,p_items:EDIT.items,p_total:eTotal(),p_reason:reason,p_refund_method:$("rsM").value})});
+  if(!r.ok){ alert("ไม่สำเร็จ: "+(await errText(r))); return; }
+  const rc = await r.json(); closeM("mEd"); await poll(); showReceipt(rc, "close");
 }
 async function setO(id, patch){
   await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id,{method:"PATCH",headers:H(),body:JSON.stringify(patch)});
