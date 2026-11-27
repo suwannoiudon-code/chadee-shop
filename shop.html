@@ -433,7 +433,7 @@ const E_TOPS = [["ไข่มุก",0],["บุกบาชูก้า",10],[
 const E_SHOT = 15;
 const E_SWEET = ["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"];
 const E_SWEET3 = ["0","50","100"];
-let SHOPINFO = {shop_name:SHOP_NAME, address:"", phone:"", tax_id:"", receipt_footer:"ขอบคุณที่อุดหนุน"};
+let SHOPINFO = {shop_name:SHOP_NAME, address:"", phone:"", tax_id:"", receipt_footer:"ขอบคุณที่อุดหนุน", logo_data:null};
 let CUR_RC = null, EDIT = null;
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -443,7 +443,7 @@ async function errText(r){ let t = await r.text(); try{ const j=JSON.parse(t); t
 
 async function loadShopInfo(){
   try{
-    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer",{headers:H()});
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer,logo_data",{headers:H()});
     const j = await r.json(); if(Array.isArray(j) && j[0]) SHOPINFO = {...SHOPINFO, ...j[0]};
   }catch(e){}
 }
@@ -474,18 +474,93 @@ function receiptText(rc){
   L.push("","","");
   return L.join("\n");
 }
+
+// ===== โลโก้บนใบเสร็จ =====
+function logoToDataUrl(file, maxW){
+  maxW = maxW || 384;
+  return new Promise((res,rej)=>{
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const w = Math.min(maxW, img.width);
+        const h = Math.round(img.height * (w/img.width));
+        const c = document.createElement("canvas"); c.width=w; c.height=h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        res(c.toDataURL("image/png"));
+      }catch(e){ rej(e); } finally { URL.revokeObjectURL(img.src); }
+    };
+    img.onerror = () => rej(new Error("เปิดไฟล์รูปไม่ได้"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function uploadLogo(){
+  const f = $("siLogo") ? $("siLogo").files[0] : null;
+  if(!f){ alert("เลือกไฟล์รูปก่อนครับ"); return; }
+  try{
+    const dataUrl = await logoToDataUrl(f, 384);
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify({logo_data:dataUrl})});
+    if(!r.ok){ alert("บันทึกโลโก้ไม่สำเร็จ "+(await errText(r))); return; }
+    await loadShopInfo(); openShopInfo();
+  }catch(e){ alert(e.message); }
+}
+async function removeLogo(){
+  if(!confirm("ลบโลโก้?")) return;
+  const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify({logo_data:null})});
+  if(!r.ok){ alert("ลบไม่สำเร็จ "+(await errText(r))); return; }
+  await loadShopInfo(); openShopInfo();
+}
+function imageToRaster(dataUrl){
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const maxW = 384;
+        const w = Math.min(maxW, img.width) & ~7; // ปัดให้หารด้วย 8 ลงตัว
+        const h = Math.round(img.height * (w/img.width));
+        const c = document.createElement("canvas"); c.width=w; c.height=h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        const data = ctx.getImageData(0,0,w,h).data;
+        const bytesPerRow = w/8;
+        const raster = new Uint8Array(bytesPerRow*h);
+        for(let y=0;y<h;y++){
+          for(let x=0;x<w;x++){
+            const i=(y*w+x)*4;
+            const a=data[i+3];
+            const lum = a<128 ? 255 : (0.299*data[i]+0.587*data[i+1]+0.114*data[i+2]);
+            if(lum<160) raster[y*bytesPerRow + (x>>3)] |= (0x80 >> (x&7));
+          }
+        }
+        const xL=bytesPerRow&0xFF, xH=(bytesPerRow>>8)&0xFF, yL=h&0xFF, yH=(h>>8)&0xFF;
+        const header = new Uint8Array([0x1D,0x76,0x30,0,xL,xH,yL,yH]);
+        const out = new Uint8Array(header.length+raster.length);
+        out.set(header,0); out.set(raster,header.length);
+        resolve(out);
+      }catch(e){ reject(e); }
+    };
+    img.onerror = () => reject(new Error("โหลดรูปโลโก้ไม่สำเร็จ"));
+    img.src = dataUrl;
+  });
+}
 async function printRaw(text){
   if(chr){
     try{
       const init = new Uint8Array([0x1B,0x40, 0x1B,0x74,0x16]);
+      let logoBytes = new Uint8Array(0);
+      if(SHOPINFO.logo_data){ try{ logoBytes = await imageToRaster(SHOPINFO.logo_data); }catch(e){} }
       const body = tis620(text);
-      const all = new Uint8Array(init.length+body.length); all.set(init,0); all.set(body,init.length);
+      const all = new Uint8Array(init.length+logoBytes.length+body.length);
+      all.set(init,0); all.set(logoBytes,init.length); all.set(body,init.length+logoBytes.length);
       await sendBT(all); return;
     }catch(e){ alert("พิมพ์ผ่านบลูทูธไม่สำเร็จ ใช้หน้าต่างพิมพ์แทน\n"+e.message); }
   }
   const w = window.open("","_blank","width=320,height=600");
   if(!w){ alert("เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป"); return; }
-  w.document.write("<html><head><meta charset='utf-8'><style>@page{size:58mm auto;margin:2mm}body{font-family:sans-serif;font-size:12px;width:54mm}pre{white-space:pre-wrap;margin:0}</style></head><body><pre>"+esc(text)+"</pre></body></html>");
+  const imgHtml = SHOPINFO.logo_data ? ('<div style="text-align:center">'+'<img src="'+SHOPINFO.logo_data+'" style="max-width:100%">'+'</div>') : "";
+  w.document.write("<html><head><meta charset='utf-8'><style>@page{size:58mm auto;margin:2mm}body{font-family:sans-serif;font-size:12px;width:54mm}pre{white-space:pre-wrap;margin:0}img{max-width:100%}</style></head><body>"+imgHtml+"<pre>"+esc(text)+"</pre></body></html>");
   w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
 }
 
@@ -519,6 +594,10 @@ function openShopInfo(){
     <label class="small">เบอร์โทร</label><input id="siP" value="${esc(S.phone)}">
     <label class="small">เลขผู้เสียภาษี (ถ้ามี)</label><input id="siT" value="${esc(S.tax_id)}">
     <label class="small">ข้อความท้ายใบเสร็จ</label><input id="siF" value="${esc(S.receipt_footer)}">
+    <label class="small" style="margin-top:10px;display:block">โลโก้ร้าน (พิมพ์บนหัวใบเสร็จ จะถูกย่อให้พอดีกับกระดาษ 58 มม. อัตโนมัติ)</label>
+    ${S.logo_data ? `<div style="text-align:center;margin:6px 0"><img src="${S.logo_data}" style="max-width:160px;max-height:160px"></div><button class="mbtn gray" onclick="removeLogo()">ลบโลโก้</button>` : '<div class="small">ยังไม่มีโลโก้</div>'}
+    <input type="file" id="siLogo" accept="image/*" style="margin-top:6px">
+    <button class="mbtn" onclick="uploadLogo()">อัปโหลดโลโก้</button>
     <button class="mbtn" onclick="saveShopInfo()">บันทึก</button>
     <button class="mbtn gray" onclick="openRcHub()">กลับ</button>`;
   $("mRc").classList.add("show");
