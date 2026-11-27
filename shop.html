@@ -499,7 +499,7 @@ async function uploadLogo(){
   const f = $("siLogo") ? $("siLogo").files[0] : null;
   if(!f){ alert("เลือกไฟล์รูปก่อนครับ"); return; }
   try{
-    const dataUrl = await logoToDataUrl(f, 384);
+    const dataUrl = await logoToDataUrl(f, 160);
     const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify({logo_data:dataUrl})});
     if(!r.ok){ alert("บันทึกโลโก้ไม่สำเร็จ "+(await errText(r))); return; }
     await loadShopInfo(); openShopInfo();
@@ -516,7 +516,7 @@ function imageToRaster(dataUrl){
     const img = new Image();
     img.onload = () => {
       try{
-        const maxW = 384;
+        const maxW = 160;
         const w = Math.min(maxW, img.width) & ~7; // ปัดให้หารด้วย 8 ลงตัว
         const h = Math.round(img.height * (w/img.width));
         const c = document.createElement("canvas"); c.width=w; c.height=h;
@@ -782,7 +782,16 @@ function ticketText(o){
   return L.join("\n");
 }
 async function sendBT(bytes){
-  for(let i=0;i<bytes.length;i+=20){ const part=bytes.slice(i,i+20); if(chr.properties.writeWithoutResponse && chr.writeValueWithoutResponse) await chr.writeValueWithoutResponse(part); else if(chr.writeValueWithResponse) await chr.writeValueWithResponse(part); else await chr.writeValue(part); await new Promise(r=>setTimeout(r,25)); }
+  const noResp = chr.properties.writeWithoutResponse && chr.writeValueWithoutResponse;
+  const chunk = noResp ? 100 : 20;
+  const delay = noResp ? 8 : 25;
+  for(let i=0;i<bytes.length;i+=chunk){
+    const part = bytes.slice(i,i+chunk);
+    if(noResp) await chr.writeValueWithoutResponse(part);
+    else if(chr.writeValueWithResponse) await chr.writeValueWithResponse(part);
+    else await chr.writeValue(part);
+    await new Promise(r=>setTimeout(r,delay));
+  }
 }
 async function printOrder(id){
   const o = orders.find(x=>x.id===id); if(!o) return;
