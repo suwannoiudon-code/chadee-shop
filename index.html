@@ -61,11 +61,12 @@ function drawCats(){
 function setCat(c){cat=c;drawCats();drawList();}
 function drawList(){
   const rows = MENU.filter(m=>m.c===cat).map(m=>[m,m.idx]);
-  $("list").innerHTML = rows.map(([m,i])=>{ const ph = PHOTO[i] ? `<img src="${PHOTO[i]}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none">` : ""; return `<div class="item" onclick="pick(${i})"><div style="display:flex;align-items:center;gap:10px;min-width:0">${ph}<b>${m.n}</b></div><span style="flex:none">${priceHtml(m)}</span></div>`; }).join("");
+  $("list").innerHTML = rows.map(([m,i])=>{ const ph = PHOTO[i] ? `<img src="${PHOTO[i]}" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none">` : ""; return `<div class="item" onclick="pick(${i})"><div style="display:flex;align-items:center;gap:10px;min-width:0">${ph}<b>${m.n}</b></div><span style="flex:none">${priceHtml(m)}</span></div>`; }).join("");
 }
 function pick(i){
   const m = MENU.find(x=>x.idx===i);
-  let h = `<h3>${m.n}</h3><div class="small">${m.p} บาท</div>`;
+  const bigPh = PHOTO[i] ? `<img src="${PHOTO[i]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:8px">` : "";
+  let h = bigPh + `<h3>${m.n}</h3><div class="small">${m.p} บาท</div>`;
   if(m.s){ h += `<div class="grp"><p>ความหวาน</p>${(m.s3?SWEET3:SWEET.concat(SWEET_PLUS)).map((s,k)=>`<span class="opt"><input type="radio" name="sw" id="sw${k}" value="${s}" ${k===(m.s3?2:4)?'checked':''}><label for="sw${k}">${s}</label></span>`).join("")}</div>`;
   }
   if(m.t){ h += `<div class="grp"><p>ท็อปปิ้ง</p>${TOPS.map((t,k)=>`<span class="opt"><input type="checkbox" name="tp" id="tp${k}" value="${k}"><label for="tp${k}">${t[0]}${t[1]?` +${t[1]}`:" ฟรี"}</label></span>`).join("")}</div>`; }
