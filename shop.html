@@ -221,7 +221,7 @@ function exportCsv(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="sales-"+$("sDate").value+".csv"; a.click();
 }
 // ===== จัดการเมนู =====
-const OPT_KEYS = ["s","s3","t","b","k","x","tops"];
+const OPT_KEYS = ["s","s3","t","b","k","x","tops","sweetLevels"];
 function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function optsOf(m){ const o={}; for(const k of OPT_KEYS){ if(m[k]) o[k]=m[k]; } return o; }
 function mergeMenu(rows){
@@ -269,11 +269,24 @@ function editItem(idx){
     <div class="small" style="margin-top:10px">ท็อปปิ้งเฉพาะเมนูนี้ (พิมพ์เพิ่มได้ไม่จำกัด)</div>
     <div id="toppingRows"></div>
     <button class="mbtn gray" onclick="addToppingRow()">+ เพิ่มท็อปปิ้ง</button>
+    <div class="small" style="margin-top:10px">ระดับความหวานเฉพาะเมนูนี้ (เว้นว่าง = ใช้ค่ามาตรฐานของร้าน)</div>
+    <div id="itemSweetRows"></div>
+    <button class="mbtn gray" onclick="addItemSweetRow()">+ เพิ่มระดับความหวาน</button>
     <button class="mbtn" onclick="saveItem(${idx===null?'null':idx})">บันทึก</button>
     <button class="mbtn gray" onclick="openMenu()">ยกเลิก</button>`;
   window._editTops = (m.tops || []).map(x=>({n:x.n, p:x.p}));
-  drawToppingRows();
+  window._editSweetItem = [...(m.sweetLevels || [])];
+  drawToppingRows(); drawItemSweetRows();
 }
+function drawItemSweetRows(){
+  $("itemSweetRows").innerHTML = window._editSweetItem.map((v,k)=>
+    `<div style="display:flex;gap:6px;margin:4px 0">
+      <input value="${esc(v)}" oninput="window._editSweetItem[${k}]=this.value" style="flex:1;padding:8px;border:1px solid #bbb;border-radius:8px">
+      <button class="small" onclick="removeItemSweetRow(${k})">ลบ</button>
+    </div>`).join("") || '<div class="small">ใช้ค่ามาตรฐานของร้าน</div>';
+}
+function addItemSweetRow(){ window._editSweetItem.push(""); drawItemSweetRows(); }
+function removeItemSweetRow(k){ window._editSweetItem.splice(k,1); drawItemSweetRows(); }
 function drawToppingRows(){
   $("toppingRows").innerHTML = window._editTops.map((t,k)=>
     `<div style="display:flex;gap:6px;margin:4px 0">
@@ -296,6 +309,8 @@ async function saveItem(idx){
   if($("oX").checked) opts.x=1;
   const customTops = (window._editTops||[]).filter(t=>t.n && t.n.trim()).map(t=>({n:t.n.trim(), p:Math.max(0,+t.p||0)}));
   if(customTops.length) opts.tops = customTops;
+  const customSweet = (window._editSweetItem||[]).map(s=>s.trim()).filter(Boolean);
+  if(customSweet.length) opts.sweetLevels = customSweet;
   const cur = idx===null ? null : MENU_ALL.find(x=>x.idx===idx);
   let newIdx = idx;
   if(idx===null){ const used=MENU_ALL.map(x=>x.idx).filter(i=>i>=1000); newIdx = Math.max(999,...used)+1; }
@@ -450,7 +465,8 @@ const E_TOPS = [["ไข่มุก",0],["บุกบาชูก้า",10],[
 const E_SHOT = 15;
 const E_SWEET = ["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"];
 const E_SWEET3 = ["0","50","100"];
-let SHOPINFO = {shop_name:SHOP_NAME, address:"", phone:"", tax_id:"", receipt_footer:"ขอบคุณที่อุดหนุน", logo_data:null};
+let SHOPINFO = {shop_name:SHOP_NAME, address:"", phone:"", tax_id:"", receipt_footer:"ขอบคุณที่อุดหนุน", logo_data:null,
+  sweet_levels:["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"], sweet_levels3:["0","50","100"]};
 let CUR_RC = null, EDIT = null;
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -460,7 +476,7 @@ async function errText(r){ let t = await r.text(); try{ const j=JSON.parse(t); t
 
 async function loadShopInfo(){
   try{
-    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer,logo_data",{headers:H()});
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer,logo_data,sweet_levels,sweet_levels3",{headers:H()});
     const j = await r.json(); if(Array.isArray(j) && j[0]) SHOPINFO = {...SHOPINFO, ...j[0]};
   }catch(e){}
 }
@@ -611,16 +627,39 @@ function openShopInfo(){
     <label class="small">เบอร์โทร</label><input id="siP" value="${esc(S.phone)}">
     <label class="small">เลขผู้เสียภาษี (ถ้ามี)</label><input id="siT" value="${esc(S.tax_id)}">
     <label class="small">ข้อความท้ายใบเสร็จ</label><input id="siF" value="${esc(S.receipt_footer)}">
+    <label class="small" style="margin-top:10px;display:block">ระดับความหวาน มาตรฐาน (เมนูที่ติ๊ก "ความหวาน")</label>
+    <div id="sweetRows"></div>
+    <button class="mbtn gray" onclick="addSweetRow('sweet')">+ เพิ่มระดับ</button>
+    <label class="small" style="margin-top:10px;display:block">ระดับความหวาน แบบย่อ (เมนูที่ติ๊ก "ความหวาน 3 ระดับ")</label>
+    <div id="sweet3Rows"></div>
+    <button class="mbtn gray" onclick="addSweetRow('sweet3')">+ เพิ่มระดับ</button>
     <label class="small" style="margin-top:10px;display:block">โลโก้ร้าน (พิมพ์บนหัวใบเสร็จ จะถูกย่อให้พอดีกับกระดาษ 58 มม. อัตโนมัติ)</label>
     ${S.logo_data ? `<div style="text-align:center;margin:6px 0"><img src="${S.logo_data}" style="max-width:160px;max-height:160px"></div><button class="mbtn gray" onclick="removeLogo()">ลบโลโก้</button>` : '<div class="small">ยังไม่มีโลโก้</div>'}
     <input type="file" id="siLogo" accept="image/*" style="margin-top:6px">
     <button class="mbtn" onclick="uploadLogo()">อัปโหลดโลโก้</button>
     <button class="mbtn" onclick="saveShopInfo()">บันทึก</button>
     <button class="mbtn gray" onclick="openRcHub()">กลับ</button>`;
+  window._editSweet = [...(S.sweet_levels||[])];
+  window._editSweet3 = [...(S.sweet_levels3||[])];
+  drawSweetRows('sweet'); drawSweetRows('sweet3');
   $("mRc").classList.add("show");
 }
+function drawSweetRows(kind){
+  const arr = kind==='sweet' ? window._editSweet : window._editSweet3;
+  const box = $(kind==='sweet' ? "sweetRows" : "sweet3Rows");
+  box.innerHTML = arr.map((v,k)=>
+    `<div style="display:flex;gap:6px;margin:4px 0">
+      <input value="${esc(v)}" oninput="(window.${kind==='sweet'?'_editSweet':'_editSweet3'})[${k}]=this.value" style="flex:1;padding:8px;border:1px solid #bbb;border-radius:8px">
+      <button class="small" onclick="removeSweetRow('${kind}',${k})">ลบ</button>
+    </div>`).join("") || '<div class="small">ยังไม่มีระดับ กด "+ เพิ่มระดับ" ด้านล่าง</div>';
+}
+function addSweetRow(kind){ (kind==='sweet'?window._editSweet:window._editSweet3).push(""); drawSweetRows(kind); }
+function removeSweetRow(kind,k){ (kind==='sweet'?window._editSweet:window._editSweet3).splice(k,1); drawSweetRows(kind); }
 async function saveShopInfo(){
-  const body = {shop_name:$("siN").value.trim(), address:$("siA").value.trim(), phone:$("siP").value.trim(), tax_id:$("siT").value.trim(), receipt_footer:$("siF").value.trim()};
+  const sweetClean = (window._editSweet||[]).map(s=>s.trim()).filter(Boolean);
+  const sweet3Clean = (window._editSweet3||[]).map(s=>s.trim()).filter(Boolean);
+  if(!sweetClean.length || !sweet3Clean.length){ alert("ต้องมีระดับความหวานอย่างน้อย 1 ระดับในแต่ละชุด"); return; }
+  const body = {shop_name:$("siN").value.trim(), address:$("siA").value.trim(), phone:$("siP").value.trim(), tax_id:$("siT").value.trim(), receipt_footer:$("siF").value.trim(), sweet_levels:sweetClean, sweet_levels3:sweet3Clean};
   const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify(body)});
   if(!r.ok){ alert("บันทึกไม่สำเร็จ "+(await errText(r))); return; }
   await loadShopInfo(); openRcHub();
