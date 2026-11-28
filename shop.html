@@ -221,7 +221,7 @@ function exportCsv(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="sales-"+$("sDate").value+".csv"; a.click();
 }
 // ===== จัดการเมนู =====
-const OPT_KEYS = ["s","s3","t","b","k","x"];
+const OPT_KEYS = ["s","s3","t","b","k","x","tops"];
 function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function optsOf(m){ const o={}; for(const k of OPT_KEYS){ if(m[k]) o[k]=m[k]; } return o; }
 function mergeMenu(rows){
@@ -262,13 +262,28 @@ function editItem(idx){
     <div class="small" style="margin-top:8px">ตัวเลือกที่ลูกค้าเลือกได้</div>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oS" ${m.s?'checked':''}> ความหวาน</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oS3" ${m.s3?'checked':''}> ความหวาน 3 ระดับ (0 / 50 / 100)</label>
-    <label style="display:block;margin:4px 0"><input type="checkbox" id="oT" ${m.t?'checked':''}> ท็อปปิ้งและไข่มุก</label>
+    <label style="display:block;margin:4px 0"><input type="checkbox" id="oT" ${m.t?'checked':''}> ท็อปปิ้งมาตรฐานของร้าน (ไข่มุก/บุกบาชูก้า/วิปครีมหมวก)</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oB" ${m.b?'checked':''}> ปั่นเพิ่ม บวก <input id="oBv" type="number" min="0" value="${m.b||0}" style="width:80px;display:inline"> บาท</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oK" ${m.k?'checked':''}> เพิ่มช็อตกาแฟ</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oX" ${m.x?'checked':''}> ให้ลูกค้าพิมพ์ความต้องการ</label>
+    <div class="small" style="margin-top:10px">ท็อปปิ้งเฉพาะเมนูนี้ (พิมพ์เพิ่มได้ไม่จำกัด)</div>
+    <div id="toppingRows"></div>
+    <button class="mbtn gray" onclick="addToppingRow()">+ เพิ่มท็อปปิ้ง</button>
     <button class="mbtn" onclick="saveItem(${idx===null?'null':idx})">บันทึก</button>
     <button class="mbtn gray" onclick="openMenu()">ยกเลิก</button>`;
+  window._editTops = (m.tops || []).map(x=>({n:x.n, p:x.p}));
+  drawToppingRows();
 }
+function drawToppingRows(){
+  $("toppingRows").innerHTML = window._editTops.map((t,k)=>
+    `<div style="display:flex;gap:6px;margin:4px 0">
+      <input placeholder="ชื่อท็อปปิ้ง" value="${esc(t.n)}" oninput="window._editTops[${k}].n=this.value" style="flex:2;padding:8px;border:1px solid #bbb;border-radius:8px">
+      <input type="number" min="0" placeholder="บาท" value="${t.p}" oninput="window._editTops[${k}].p=Math.max(0,+this.value||0)" style="width:70px;padding:8px;border:1px solid #bbb;border-radius:8px">
+      <button class="small" onclick="removeToppingRow(${k})">ลบ</button>
+    </div>`).join("") || '<div class="small">ยังไม่มี กด "+ เพิ่มท็อปปิ้ง" ด้านล่าง</div>';
+}
+function addToppingRow(){ window._editTops.push({n:"",p:0}); drawToppingRows(); }
+function removeToppingRow(k){ window._editTops.splice(k,1); drawToppingRows(); }
 async function saveItem(idx){
   const name=$("fN").value.trim(), cat=$("fC").value.trim(), price=+$("fP").value;
   if(!name || !cat || !(price>=0)){ alert("กรอกชื่อ หมวด และราคาให้ครบ"); return; }
@@ -279,6 +294,8 @@ async function saveItem(idx){
   if($("oB").checked) opts.b=Math.max(0,+$("oBv").value||0);
   if($("oK").checked) opts.k=1;
   if($("oX").checked) opts.x=1;
+  const customTops = (window._editTops||[]).filter(t=>t.n && t.n.trim()).map(t=>({n:t.n.trim(), p:Math.max(0,+t.p||0)}));
+  if(customTops.length) opts.tops = customTops;
   const cur = idx===null ? null : MENU_ALL.find(x=>x.idx===idx);
   let newIdx = idx;
   if(idx===null){ const used=MENU_ALL.map(x=>x.idx).filter(i=>i>=1000); newIdx = Math.max(999,...used)+1; }
