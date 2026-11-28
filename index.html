@@ -69,7 +69,8 @@ function pick(i){
   let h = bigPh + `<h3>${m.n}</h3><div class="small">${m.p} บาท</div>`;
   if(m.s){ h += `<div class="grp"><p>ความหวาน</p>${(m.s3?SWEET3:SWEET.concat(SWEET_PLUS)).map((s,k)=>`<span class="opt"><input type="radio" name="sw" id="sw${k}" value="${s}" ${k===(m.s3?2:4)?'checked':''}><label for="sw${k}">${s}</label></span>`).join("")}</div>`;
   }
-  if(m.t){ h += `<div class="grp"><p>ท็อปปิ้ง</p>${TOPS.map((t,k)=>`<span class="opt"><input type="checkbox" name="tp" id="tp${k}" value="${k}"><label for="tp${k}">${t[0]}${t[1]?` +${t[1]}`:" ฟรี"}</label></span>`).join("")}</div>`; }
+  const myTops = (m.t ? TOPS : []).concat((m.tops||[]).map(x=>[x.n, x.p]));
+  if(myTops.length){ h += `<div class="grp"><p>ท็อปปิ้ง</p>${myTops.map((t,k)=>`<span class="opt"><input type="checkbox" name="tp" id="tp${k}" value="${k}"><label for="tp${k}">${t[0]}${t[1]?` +${t[1]}`:" ฟรี"}</label></span>`).join("")}</div>`; window._curTops = myTops; }
   if(m.b){ h += `<div class="grp"><p>ปั่น</p><span class="opt"><input type="checkbox" id="bl"><label for="bl">ปั่นเพิ่ม +${m.b}</label></span></div>`; }
   if(m.k){ h += `<div class="grp"><p>กาแฟ</p><span class="opt"><input type="checkbox" id="sh"><label for="sh">เพิ่มช็อตกาแฟ +${SHOT}</label></span></div>`; }
   if(m.x){ h += `<div class="grp"><p>บอกความต้องการ</p><textarea id="nt" rows="2" placeholder="เช่น ไม่ใส่น้ำแข็ง"></textarea></div>`; }
@@ -80,7 +81,8 @@ function pick(i){
 function addItem(i){
   const m = MENU.find(x=>x.idx===i);
   const sw = document.querySelector('input[name=sw]:checked');
-  const tops = [...document.querySelectorAll('input[name=tp]:checked')].map(e=>TOPS[+e.value]);
+  const myTops = window._curTops || [];
+  const tops = [...document.querySelectorAll('input[name=tp]:checked')].map(e=>myTops[+e.value]);
   const blend = $("bl") && $("bl").checked ? m.b : 0;
   const shot = $("sh") && $("sh").checked ? SHOT : 0;
   const qty = Math.max(1, parseInt($("qty").value)||1);
