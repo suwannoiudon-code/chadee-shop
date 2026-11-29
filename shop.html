@@ -221,7 +221,7 @@ function exportCsv(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="sales-"+$("sDate").value+".csv"; a.click();
 }
 // ===== จัดการเมนู =====
-const OPT_KEYS = ["s","s3","t","b","k","x","tops","sweetLevels"];
+const OPT_KEYS = ["s","s3","t","b","k","x","tops","sweetLevels","rec"];
 function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function optsOf(m){ const o={}; for(const k of OPT_KEYS){ if(m[k]) o[k]=m[k]; } return o; }
 function mergeMenu(rows){
@@ -262,6 +262,7 @@ function editItem(idx){
     <div class="small" style="margin-top:8px">ตัวเลือกที่ลูกค้าเลือกได้</div>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oS" ${m.s?'checked':''}> ความหวาน</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oS3" ${m.s3?'checked':''}> ความหวาน 3 ระดับ (0 / 50 / 100)</label>
+    <label style="display:block;margin:4px 0"><input type="checkbox" id="oRec" ${m.rec?'checked':''}> ⭐ แนะนำเมนูนี้ (ขึ้นป้ายให้ลูกค้าเห็น)</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oT" ${m.t?'checked':''}> ท็อปปิ้งมาตรฐานของร้าน (ไข่มุก/บุกบาชูก้า/วิปครีมหมวก)</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oB" ${m.b?'checked':''}> ปั่นเพิ่ม บวก <input id="oBv" type="number" min="0" value="${m.b||0}" style="width:80px;display:inline"> บาท</label>
     <label style="display:block;margin:4px 0"><input type="checkbox" id="oK" ${m.k?'checked':''}> เพิ่มช็อตกาแฟ</label>
@@ -307,6 +308,7 @@ async function saveItem(idx){
   if($("oB").checked) opts.b=Math.max(0,+$("oBv").value||0);
   if($("oK").checked) opts.k=1;
   if($("oX").checked) opts.x=1;
+  if($("oRec").checked) opts.rec=1;
   const customTops = (window._editTops||[]).filter(t=>t.n && t.n.trim()).map(t=>({n:t.n.trim(), p:Math.max(0,+t.p||0)}));
   if(customTops.length) opts.tops = customTops;
   const customSweet = (window._editSweetItem||[]).map(s=>s.trim()).filter(Boolean);
