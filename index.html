@@ -3,34 +3,349 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>ร้านน้ำปั่นชาดี</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Thai",sans-serif;background:#f6f6f2;color:#222;padding-bottom:90px}
-header{background:#2e7d32;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
-header h1{margin:0;font-size:18px}
-.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;position:sticky;top:48px;z-index:4}
-.cats button{white-space:nowrap;border:1px solid #bbb;background:#fff;border-radius:16px;padding:6px 12px;font-size:14px}
-.cats button.on{background:#2e7d32;color:#fff;border-color:#2e7d32}
-.item{display:flex;justify-content:space-between;align-items:center;background:#fff;margin:8px 12px;padding:12px;border-radius:10px}
-.item b{font-size:15px}.item span{color:#2e7d32;font-weight:600}
-.bar{position:fixed;bottom:0;left:0;right:0;background:#2e7d32;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;font-size:16px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:10}
-.modal.show{display:flex}
-.sheet{background:#fff;width:100%;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
-.sheet h3{margin:0 0 8px}.grp{margin:12px 0}.grp p{margin:0 0 6px;font-weight:600}
-.opt{display:inline-block;margin:0 6px 6px 0}
-.opt input{display:none}
-.opt label{display:inline-block;padding:7px 12px;border:1px solid #bbb;border-radius:16px;font-size:14px}
-.opt input:checked+label{background:#2e7d32;color:#fff;border-color:#2e7d32}
-.btn{width:100%;border:0;background:#2e7d32;color:#fff;padding:13px;border-radius:10px;font-size:16px;margin-top:8px}
-.btn.gray{background:#999}
-input[type=text],textarea{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;font-size:16px}
-.line{display:flex;justify-content:space-between;margin:6px 0;font-size:14px}
-.small{color:#666;font-size:12px}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --green: #176b3a;
+  --green2: #249653;
+  --gold: #e8bd65;
+  --cream: #f7f5ed;
+  --white: #ffffff;
+  --shadow: 0 8px 22px rgba(26,70,43,.12);
+}
+
+body {
+  margin: 0;
+  font-family: "Kanit", system-ui, "Noto Sans Thai", sans-serif;
+  background:
+    radial-gradient(circle at 10% 10%, #e0f0df, transparent 35%),
+    linear-gradient(145deg,#f8f8f1,#e8f0e8);
+  color: #24372a;
+  padding-bottom: 105px;
+}
+
+header {
+  background: linear-gradient(135deg,#104b2c,#25864c,#176b3a);
+  color: white;
+  padding: 22px 18px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-radius: 0 0 25px 25px;
+  box-shadow: 0 8px 25px rgba(13,74,39,.3);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  text-shadow: 0 3px 8px #0005;
+}
+
+.cats {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 17px 13px;
+  background: transparent;
+  position: sticky;
+  top: 65px;
+  z-index: 4;
+  scrollbar-width: none;
+}
+
+.cats::-webkit-scrollbar {
+  display: none;
+}
+
+.cats button {
+  white-space: nowrap;
+  border: 1px solid #d9e7d8;
+  background: linear-gradient(145deg,#fff,#e9f1e8);
+  border-radius: 18px;
+  padding: 10px 17px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #28613c;
+  box-shadow: 4px 5px 10px #173d2518,
+              -3px -3px 8px #ffffff;
+  transition: .25s;
+}
+
+.cats button:active {
+  transform: scale(.92);
+}
+
+.cats button.on {
+  background: linear-gradient(145deg,#2b9855,#126337);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 5px 14px #176b3a55,
+              inset 0 1px 2px #ffffff55;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(145deg,#ffffff,#f0f5ed);
+  margin: 11px 13px;
+  padding: 15px;
+  border-radius: 18px;
+  border: 1px solid #ffffff;
+  box-shadow:
+    7px 8px 18px rgba(36,79,48,.10),
+    -4px -4px 12px rgba(255,255,255,.9);
+  transition: transform .2s, box-shadow .2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.item:active {
+  transform: scale(.97) translateY(2px);
+  box-shadow: inset 3px 3px 8px #b8c9b7,
+              inset -3px -3px 8px #fff;
+}
+
+.item b {
+  font-size: 15px;
+  color: #244a31;
+  line-height: 1.5;
+}
+
+.item span {
+  color: #16723d;
+  font-size: 16px;
+  font-weight: 800;
+  background: linear-gradient(145deg,#e4f5e5,#fff);
+  border-radius: 12px;
+  padding: 8px 11px;
+  box-shadow: 2px 3px 7px #174d301a;
+}
+
+.item img {
+  box-shadow: 0 5px 13px #0002;
+  border: 2px solid white;
+}
+
+.bar {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  background: linear-gradient(120deg,#10532f,#249653);
+  color: white;
+  padding: 17px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px #10532f66,
+              inset 0 1px 2px #ffffff55;
+  z-index: 8;
+  cursor: pointer;
+  animation: cartIn .3s ease;
+}
+
+@keyframes cartIn {
+  from {transform:translateY(35px);opacity:0}
+  to {transform:translateY(0);opacity:1}
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(8,30,16,.65);
+  backdrop-filter: blur(7px);
+  display: none;
+  align-items: flex-end;
+  z-index: 10;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.sheet {
+  background: linear-gradient(145deg,#ffffff,#f2f7ef);
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  border-radius: 28px 28px 0 0;
+  padding: 23px 18px 30px;
+  box-shadow: 0 -12px 40px #0003;
+  animation: sheetUp .3s ease;
+}
+
+@keyframes sheetUp {
+  from {transform:translateY(100%)}
+  to {transform:translateY(0)}
+}
+
+.sheet h3 {
+  margin: 0 0 12px;
+  color: #155b32;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.grp {
+  margin: 20px 0;
+}
+
+.grp p {
+  margin: 0 0 11px;
+  font-weight: 800;
+  color: #285539;
+}
+
+.opt {
+  display: inline-block;
+  margin: 0 6px 9px 0;
+}
+
+.opt input {
+  display: none;
+}
+
+.opt label {
+  display: inline-block;
+  padding: 9px 15px;
+  border: 1px solid #d4e2d3;
+  border-radius: 14px;
+  font-size: 14px;
+  background: linear-gradient(145deg,#fff,#edf3eb);
+  color: #315d3d;
+  box-shadow: 3px 4px 8px #173d2515;
+  transition: .2s;
+}
+
+.opt input:checked + label {
+  background: linear-gradient(145deg,#249653,#125b34);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 4px 12px #176b3a55;
+}
+
+.btn {
+  width: 100%;
+  border: 0;
+  background: linear-gradient(135deg,#249653,#10532f);
+  color: white;
+  padding: 15px;
+  border-radius: 15px;
+  font-size: 16px;
+  font-weight: 800;
+  margin-top: 10px;
+  box-shadow: 0 6px 15px #176b3a40,
+              inset 0 1px 2px #ffffff55;
+  transition: .2s;
+}
+
+.btn:active {
+  transform: scale(.97);
+  box-shadow: inset 3px 3px 8px #073d22;
+}
+
+.btn.gray {
+  background: linear-gradient(135deg,#999,#707070);
+  box-shadow: 0 4px 10px #0002;
+}
+
+input[type=text],
+input[type=number],
+textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d5e3d5;
+  border-radius: 13px;
+  font-size: 16px;
+  background: #fff;
+  outline: none;
+  box-shadow: inset 2px 2px 5px #00000008;
+}
+
+input:focus,
+textarea:focus {
+  border-color: #249653;
+  box-shadow: 0 0 0 3px #24965320;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 13px;
+  background: white;
+  border-radius: 13px;
+  box-shadow: 0 3px 10px #0000000b;
+  font-size: 14px;
+}
+
+.small {
+  color: #788579;
+  font-size: 12px;
+}
+
+#closed {
+  border-radius: 14px;
+  margin: 10px 13px;
+}
+
+@media(min-width:700px) {
+  #list {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 4px;
+    max-width: 1100px;
+    margin: auto;
+  }
+
+  header {
+    padding-left: max(25px,calc((100% - 1100px)/2));
+  }
+}
+
+.photo3d-wrap{ perspective: 900px; margin-bottom: 8px; }
+.photo3d-wrap img{
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform .12s ease-out;
+  cursor: grab;
+}
+.photo3d-wrap img:active{ cursor: grabbing; }
+@keyframes tiltSway {
+  0%,100% { transform: rotateY(-7deg) rotateX(2deg); }
+  50% { transform: rotateY(7deg) rotateX(-2deg); }
+}
+.photo3d-wrap img.idle3d{ animation: tiltSway 4s ease-in-out infinite; }
+
+header{ display:flex; align-items:center; gap:12px; padding:18px; }
+header .logo{ width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #fff; box-shadow:0 3px 10px #0003; flex:none; background:#fff; }
+header .hn{ font-size:19px; font-weight:800; }
+header .hs{ font-size:12px; opacity:.85; font-weight:400; margin-top:2px; }
+.searchBox{ padding:0 13px 10px; }
+.searchBox input{ width:100%; padding:12px 14px; border-radius:16px; border:1px solid #d9e7d8; font-size:15px; background:linear-gradient(145deg,#fff,#edf3eb); box-shadow:inset 2px 2px 5px #00000008; }
+.badge{ position:absolute; top:-6px; left:10px; background:linear-gradient(135deg,#e8bd65,#c8922f); color:#3a2a06; font-size:10px; font-weight:800; padding:3px 9px; border-radius:10px; box-shadow:0 3px 8px #0003; }
+.item{ margin-top:16px; }
 </style>
 </head>
 <body>
-<header><h1>ร้านน้ำปั่นชาดี - สั่งกลับบ้าน</h1></header>
+<header id="hdr"><h1 style="margin:0"><span class="hn" id="hdrName">ร้านน้ำปั่นชาดี</span><div class="hs">สั่งกลับบ้าน</div></h1></header>
+<div class="searchBox"><input id="search" placeholder="ค้นหาเมนู..." oninput="onSearch()"></div>
 <div class="cats" id="cats"></div>
 <div id="closed" style="display:none;background:#c62828;color:#fff;padding:12px;text-align:center;font-size:15px"></div>
 <div id="list"></div>
@@ -58,13 +373,42 @@ function drawCats(){
   $("cats").innerHTML = cats.map(c=>`<button class="${c===cat?'on':''}" onclick="setCat('${c.replace(/'/g,"\\'")}')">${c}</button>`).join("");
 }
 function setCat(c){cat=c;drawCats();drawList();}
+let BESTSELLERS = new Set();
+let searchTerm = "";
+function onSearch(){ searchTerm = $("search").value.trim(); drawList(); }
 function drawList(){
-  const rows = MENU.filter(m=>m.c===cat).map(m=>[m,m.idx]);
-  $("list").innerHTML = rows.map(([m,i])=>{ const ph = PHOTO[i] ? `<img src="${PHOTO[i]}" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none">` : ""; return `<div class="item" onclick="pick(${i})"><div style="display:flex;align-items:center;gap:10px;min-width:0">${ph}<b>${m.n}</b></div><span style="flex:none">${priceHtml(m)}</span></div>`; }).join("");
+  const q = searchTerm.toLowerCase();
+  const rows = (q ? MENU.filter(m=>m.n.toLowerCase().includes(q)) : MENU.filter(m=>m.c===cat)).map(m=>[m,m.idx]);
+  $("list").innerHTML = rows.length ? rows.map(([m,i])=>{
+    const ph = PHOTO[i] ? `<img src="${PHOTO[i]}" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none">` : "";
+    const badges = [m.rec ? `<span class="badge" style="left:auto;right:10px;background:linear-gradient(135deg,#66bb6a,#2e7d32);color:#fff">⭐ แนะนำ</span>` : "", BESTSELLERS.has(m.n) ? `<span class="badge">🔥 ขายดี</span>` : ""].join("");
+    return `<div class="item" onclick="pick(${i})" style="position:relative">${badges}<div style="display:flex;align-items:center;gap:10px;min-width:0">${ph}<b>${m.n}</b></div><span style="flex:none">${priceHtml(m)}</span></div>`;
+  }).join("") : '<p class="small" style="text-align:center;margin-top:20px">ไม่พบเมนูที่ค้นหา</p>';
+}
+function initTilt3D(el){
+  if(!el) return;
+  let active = false;
+  function onMove(e){
+    const rect = el.getBoundingClientRect();
+    const px = e.clientX ?? (e.touches && e.touches[0] && e.touches[0].clientX);
+    const py = e.clientY ?? (e.touches && e.touches[0] && e.touches[0].clientY);
+    if(px==null || py==null) return;
+    const x = (px - rect.left) / rect.width - 0.5;
+    const y = (py - rect.top) / rect.height - 0.5;
+    const max = 14;
+    el.style.transform = `rotateX(${(-y*max).toFixed(2)}deg) rotateY(${(x*max).toFixed(2)}deg) scale(1.04)`;
+  }
+  function onStart(e){ active = true; el.classList.remove("idle3d"); onMove(e); }
+  function onEnd(){ if(!active) return; active = false; el.style.transform = ""; el.classList.add("idle3d"); }
+  el.addEventListener("pointerdown", onStart);
+  el.addEventListener("pointermove", e=>{ if(active) onMove(e); });
+  el.addEventListener("pointerup", onEnd);
+  el.addEventListener("pointerleave", onEnd);
+  el.addEventListener("pointercancel", onEnd);
 }
 function pick(i){
   const m = MENU.find(x=>x.idx===i);
-  const bigPh = PHOTO[i] ? `<img src="${PHOTO[i]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:8px">` : "";
+  const bigPh = PHOTO[i] ? `<div class="photo3d-wrap"><img id="pick3d" class="idle3d" src="${PHOTO[i]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;display:block"></div>` : "";
   let h = bigPh + `<h3>${m.n}</h3><div class="small">${m.p} บาท</div>`;
   if(m.s){
     const sweetList = (m.sweetLevels && m.sweetLevels.length) ? m.sweetLevels : (m.s3 ? GLOBAL_SWEET3 : GLOBAL_SWEET);
@@ -79,7 +423,7 @@ function pick(i){
   if(m.x){ h += `<div class="grp"><p>บอกความต้องการ</p><textarea id="nt" rows="2" placeholder="เช่น ไม่ใส่น้ำแข็ง"></textarea></div>`; }
   h += `<div class="grp"><p>จำนวน</p><input type="number" id="qty" min="1" value="1" style="width:80px;padding:8px;font-size:16px"></div>`;
   h += `<button class="btn" onclick="addItem(${i})">ใส่ตะกร้า</button><button class="btn gray" onclick="closeM('m1')">ยกเลิก</button>`;
-  $("s1").innerHTML = h; $("m1").classList.add("show");
+  $("s1").innerHTML = h; $("m1").classList.add("show"); initTilt3D($("pick3d"));
 }
 function addItem(i){
   const m = MENU.find(x=>x.idx===i);
@@ -139,13 +483,36 @@ async function submitOrder(){
 function showPay(o, nick, pm){
   closeM("m2");
   if(pm==="cash"){
-    $("s2").innerHTML = `<h3>สั่งแล้ว คิวที่ ${o.id}</h3><p>ชื่อ ${nick} ยอด <b>${o.total} บาท</b></p><p style="font-size:18px"><b>กรุณาจ่ายเงินสดที่เคาน์เตอร์</b></p><p class="small">ร้านจะเรียกชื่อคุณเมื่อเครื่องดื่มพร้อม</p><button class="btn gray" onclick="closeM('m2')">สั่งเพิ่ม (ออเดอร์ใหม่)</button>`;
+    $("s2").innerHTML = `<h3>สั่งแล้ว คิวที่ ${o.id}</h3><p>ชื่อ ${nick} ยอด <b>${o.total} บาท</b></p><p style="font-size:18px"><b>กรุณาจ่ายเงินสดที่เคาน์เตอร์</b></p><p class="small">ร้านจะเรียกชื่อคุณเมื่อเครื่องดื่มพร้อม</p><div id="trackBox" class="small" style="margin:10px 0;padding:10px;background:#f3f7f2;border-radius:10px"></div><button class="btn gray" onclick="closeM('m2')">สั่งเพิ่ม (ออเดอร์ใหม่)</button>`;
   } else {
     const payload = ppPayload(PROMPTPAY_ID, o.total);
     const qr = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&data="+encodeURIComponent(payload);
-    $("s2").innerHTML = `<h3>สั่งแล้ว คิวที่ ${o.id}</h3><p>ชื่อ ${nick} ยอด <b>${o.total} บาท</b></p><p>สแกนจ่ายด้วยแอปธนาคาร แล้วแจ้งพนักงานที่เคาน์เตอร์</p><p style="text-align:center"><img src="${qr}" width="260" height="260" alt="PromptPay QR"></p><p class="small">จ่ายเงินให้เรียบร้อยก่อนกดสั่งเพิ่ม เพราะ QR จะหายไป</p><button class="btn gray" onclick="closeM('m2')">สั่งเพิ่ม (ออเดอร์ใหม่)</button>`;
+    $("s2").innerHTML = `<h3>สั่งแล้ว คิวที่ ${o.id}</h3><p>ชื่อ ${nick} ยอด <b>${o.total} บาท</b></p><p>สแกนจ่ายด้วยแอปธนาคาร แล้วแจ้งพนักงานที่เคาน์เตอร์</p><p style="text-align:center"><img src="${qr}" width="260" height="260" alt="PromptPay QR"></p><p class="small">จ่ายเงินให้เรียบร้อยก่อนกดสั่งเพิ่ม เพราะ QR จะหายไป</p><div id="trackBox" class="small" style="margin:10px 0;padding:10px;background:#f3f7f2;border-radius:10px"></div><button class="btn gray" onclick="closeM('m2')">สั่งเพิ่ม (ออเดอร์ใหม่)</button>`;
   }
   $("m2").classList.add("show"); cart=[]; drawBar();
+  trackOrder(o.id);
+}
+let trackTimer = null;
+function trackLabel(st, paid, cancelled){
+  if(cancelled) return "❌ ออเดอร์นี้ถูกยกเลิก";
+  if(st==="done") return "✅ เครื่องดื่มพร้อมแล้ว รับที่เคาน์เตอร์ได้เลย";
+  if(st==="making") return "🧋 ร้านกำลังทำเครื่องดื่มให้คุณ";
+  return "⏳ ร้านได้รับออเดอร์แล้ว รอคิว";
+}
+async function trackOrder(id){
+  if(trackTimer) clearInterval(trackTimer);
+  const box = $("trackBox");
+  async function poll(){
+    try{
+      const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/get_order_status",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_id:id})});
+      const j = await r.json();
+      if(!box) return;
+      box.textContent = trackLabel(j.status, j.paid, j.cancelled);
+      if(j.status==="done" || j.cancelled){ clearInterval(trackTimer); }
+    }catch(e){}
+  }
+  poll();
+  trackTimer = setInterval(poll, 4000);
 }
 let accepting = true;
 let PHOTO = {};
@@ -237,6 +604,29 @@ async function checkShop(){
     }
   }catch(e){}
 }
+async function loadShopHeader(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,logo_data",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
+    const j = await r.json();
+    if(j[0]){
+      if(j[0].shop_name) $("hdrName").textContent = j[0].shop_name;
+      if(j[0].logo_data){
+        const img = document.createElement("img");
+        img.src = j[0].logo_data; img.className = "logo"; img.alt = "โลโก้ร้าน";
+        $("hdr").insertBefore(img, $("hdr").firstChild);
+      }
+    }
+  }catch(e){}
+}
+async function loadBestSellers(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/get_bestsellers",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_days:30,p_limit:5})});
+    const j = await r.json();
+    if(Array.isArray(j)){ BESTSELLERS = new Set(j.map(x=>x.item_name)); drawList(); }
+  }catch(e){}
+}
+loadShopHeader();
+loadBestSellers(); setInterval(loadBestSellers, 600000);
 checkShop(); setInterval(checkShop, 30000);
 loadMenu(); setInterval(loadMenu, 300000);
 loadPhotos(); setInterval(loadPhotos, 300000);
