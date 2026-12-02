@@ -414,7 +414,13 @@ function pick(i){
     const sweetList = (m.sweetLevels && m.sweetLevels.length) ? m.sweetLevels : (m.s3 ? GLOBAL_SWEET3 : GLOBAL_SWEET);
     let dIdx = sweetList.findIndex(s=>String(s).includes("100"));
     if(dIdx<0) dIdx = sweetList.length-1;
-    h += `<div class="grp"><p>ความหวาน</p>${sweetList.map((s,k)=>`<span class="opt"><input type="radio" name="sw" id="sw${k}" value="${s}" ${k===dIdx?'checked':''}><label for="sw${k}">${s}</label></span>`).join("")}</div>`;
+    const numOf = s => parseInt(String(s), 10) || 0;
+    const normalIdx = [], extraIdx = [];
+    sweetList.forEach((s,k) => (numOf(s) > 100 ? extraIdx : normalIdx).push(k));
+    const label = s => /^\d+$/.test(String(s).trim()) ? s+"%" : s;
+    const opt = k => `<span class="opt"><input type="radio" name="sw" id="sw${k}" value="${sweetList[k]}" ${k===dIdx?'checked':''}><label for="sw${k}">${label(sweetList[k])}</label></span>`;
+    h += `<div class="grp"><p>ความหวาน</p>${normalIdx.map(opt).join("")}</div>`;
+    if(extraIdx.length) h += `<div class="grp"><p>เพิ่มหวาน</p>${extraIdx.map(opt).join("")}</div>`;
   }
   const myTops = (m.t ? TOPS : []).concat((m.tops||[]).map(x=>[x.n, x.p]));
   if(myTops.length){ h += `<div class="grp"><p>ท็อปปิ้ง</p>${myTops.map((t,k)=>`<span class="opt"><input type="checkbox" name="tp" id="tp${k}" value="${k}"><label for="tp${k}">${t[0]}${t[1]?` +${t[1]}`:" ฟรี"}</label></span>`).join("")}</div>`; window._curTops = myTops; }
