@@ -731,7 +731,8 @@ const E_SHOT = 15;
 const E_SWEET = ["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"];
 const E_SWEET3 = ["0","50","100"];
 let SHOPINFO = {shop_name:SHOP_NAME, address:"", phone:"", tax_id:"", receipt_footer:"ขอบคุณที่อุดหนุน", logo_data:null,
-  sweet_levels:["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"], sweet_levels3:["0","50","100"]};
+  sweet_levels:["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"], sweet_levels3:["0","50","100"],
+  standard_tops:[{n:"ไข่มุก",p:0},{n:"บุก",p:10},{n:"วิปครีม",p:15},{n:"เพิ่มช็อตมัทฉะ",p:20},{n:"ช็อตมัทฉะ",p:10},{n:"ช็อตกาแฟ",p:15},{n:"เพิ่มโอริโอ้",p:5},{n:"เพิ่มปีโป้",p:5},{n:"ช็อตชาไทย",p:5},{n:"ช็อตชาเขียว",p:5},{n:"ช็อตโกโก้",p:5},{n:"โอวัลตินภูเขาไฟ",p:5}]};
 let CUR_RC = null, EDIT = null;
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -741,7 +742,7 @@ async function errText(r){ let t = await r.text(); try{ const j=JSON.parse(t); t
 
 async function loadShopInfo(){
   try{
-    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer,logo_data,sweet_levels,sweet_levels3",{headers:H()});
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,address,phone,tax_id,receipt_footer,logo_data,sweet_levels,sweet_levels3,standard_tops",{headers:H()});
     const j = await r.json(); if(Array.isArray(j) && j[0]) SHOPINFO = {...SHOPINFO, ...j[0]};
   }catch(e){}
 }
@@ -898,6 +899,9 @@ function openShopInfo(){
     <label class="small" style="margin-top:10px;display:block">ระดับความหวาน แบบย่อ (เมนูที่ติ๊ก "ความหวาน 3 ระดับ")</label>
     <div id="sweet3Rows"></div>
     <button class="mbtn gray" onclick="addSweetRow('sweet3')">+ เพิ่มระดับ</button>
+    <label class="small" style="margin-top:10px;display:block">ท็อปปิ้งมาตรฐานของร้าน (ใช้ร่วมกันทุกเมนูที่ติ๊ก "ท็อปปิ้งมาตรฐานของร้าน")</label>
+    <div id="stdTopRows"></div>
+    <button class="mbtn gray" onclick="addStdTopRow()">+ เพิ่มท็อปปิ้ง</button>
     <label class="small" style="margin-top:10px;display:block">โลโก้ร้าน (พิมพ์บนหัวใบเสร็จ จะถูกย่อให้พอดีกับกระดาษ 58 มม. อัตโนมัติ)</label>
     ${S.logo_data ? `<div style="text-align:center;margin:6px 0"><img src="${S.logo_data}" style="max-width:160px;max-height:160px"></div><button class="mbtn gray" onclick="removeLogo()">ลบโลโก้</button>` : '<div class="small">ยังไม่มีโลโก้</div>'}
     <input type="file" id="siLogo" accept="image/*" style="margin-top:6px">
@@ -906,7 +910,8 @@ function openShopInfo(){
     <button class="mbtn gray" onclick="openRcHub()">กลับ</button>`;
   window._editSweet = [...(S.sweet_levels||[])];
   window._editSweet3 = [...(S.sweet_levels3||[])];
-  drawSweetRows('sweet'); drawSweetRows('sweet3');
+  window._editStdTops = (S.standard_tops||[]).map(x=>({n:x.n, p:x.p}));
+  drawSweetRows('sweet'); drawSweetRows('sweet3'); drawStdTopRows();
   $("mRc").classList.add("show");
 }
 function drawSweetRows(kind){
@@ -920,11 +925,22 @@ function drawSweetRows(kind){
 }
 function addSweetRow(kind){ (kind==='sweet'?window._editSweet:window._editSweet3).push(""); drawSweetRows(kind); }
 function removeSweetRow(kind,k){ (kind==='sweet'?window._editSweet:window._editSweet3).splice(k,1); drawSweetRows(kind); }
+function drawStdTopRows(){
+  $("stdTopRows").innerHTML = window._editStdTops.map((t,k)=>
+    `<div style="display:flex;gap:6px;margin:4px 0">
+      <input placeholder="ชื่อท็อปปิ้ง" value="${esc(t.n)}" oninput="window._editStdTops[${k}].n=this.value" style="flex:2;padding:8px;border:1px solid #bbb;border-radius:8px">
+      <input type="number" min="0" placeholder="บาท" value="${t.p}" oninput="window._editStdTops[${k}].p=Math.max(0,+this.value||0)" style="width:70px;padding:8px;border:1px solid #bbb;border-radius:8px">
+      <button class="small" onclick="removeStdTopRow(${k})">ลบ</button>
+    </div>`).join("") || '<div class="small">ยังไม่มีท็อปปิ้งมาตรฐาน</div>';
+}
+function addStdTopRow(){ window._editStdTops.push({n:"",p:0}); drawStdTopRows(); }
+function removeStdTopRow(k){ window._editStdTops.splice(k,1); drawStdTopRows(); }
 async function saveShopInfo(){
   const sweetClean = (window._editSweet||[]).map(s=>s.trim()).filter(Boolean);
   const sweet3Clean = (window._editSweet3||[]).map(s=>s.trim()).filter(Boolean);
   if(!sweetClean.length || !sweet3Clean.length){ alert("ต้องมีระดับความหวานอย่างน้อย 1 ระดับในแต่ละชุด"); return; }
-  const body = {shop_name:$("siN").value.trim(), address:$("siA").value.trim(), phone:$("siP").value.trim(), tax_id:$("siT").value.trim(), receipt_footer:$("siF").value.trim(), sweet_levels:sweetClean, sweet_levels3:sweet3Clean};
+  const stdTopsClean = (window._editStdTops||[]).filter(t=>t.n && t.n.trim()).map(t=>({n:t.n.trim(), p:Math.max(0,+t.p||0)}));
+  const body = {shop_name:$("siN").value.trim(), address:$("siA").value.trim(), phone:$("siP").value.trim(), tax_id:$("siT").value.trim(), receipt_footer:$("siF").value.trim(), sweet_levels:sweetClean, sweet_levels3:sweet3Clean, standard_tops:stdTopsClean};
   const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify(body)});
   if(!r.ok){ alert("บันทึกไม่สำเร็จ "+(await errText(r))); return; }
   await loadShopInfo(); openRcHub();
