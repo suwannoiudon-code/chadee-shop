@@ -22,19 +22,19 @@ body{
 header{
   background:linear-gradient(135deg,#104b2c,#25864c,#176b3a);
   color:#fff;
-  padding:14px 14px;
+  padding:14px 16px;
   display:flex;
-  flex-wrap:wrap;
-  gap:6px;
+  gap:10px;
   justify-content:space-between;
   align-items:center;
   position:sticky;
   top:0;
-  z-index:5;
+  z-index:6;
   border-radius:0 0 20px 20px;
   box-shadow:0 8px 25px rgba(13,74,39,.3);
 }
-header h1{ margin:0; font-size:18px; font-weight:800; text-shadow:0 3px 8px #0005; }
+header h1{ margin:0 auto 0 0; font-size:18px; font-weight:800; text-shadow:0 3px 8px #0005; }
+header > div{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
 header button, header a{
   border:0;
   border-radius:12px;
@@ -43,12 +43,52 @@ header button, header a{
   font-weight:700;
   background:linear-gradient(145deg,#fff,#e9f1e8);
   color:#176b3a;
-  margin-left:4px;
   text-decoration:none;
   box-shadow:3px 4px 8px #173d2518,-2px -2px 6px #ffffff;
   transition:.2s;
+  white-space:nowrap;
 }
 header button:active, header a:active{ transform:scale(.94); }
+#hamBtn{
+  background:rgba(255,255,255,.16)!important;
+  color:#fff!important;
+  font-size:19px!important;
+  padding:6px 12px!important;
+  box-shadow:none!important;
+  flex:none;
+}
+
+#sideOverlay{
+  position:fixed; inset:0; background:rgba(8,30,16,.55); backdrop-filter:blur(3px);
+  z-index:9; display:none;
+}
+#sideOverlay.show{ display:block; }
+#sidebar{
+  position:fixed; top:0; left:0; bottom:0; width:250px; max-width:82vw;
+  background:linear-gradient(165deg,#ffffff,#f0f5ed);
+  box-shadow:6px 0 24px rgba(0,0,0,.18);
+  z-index:10; transform:translateX(-105%); transition:transform .25s ease;
+  display:flex; flex-direction:column; padding:16px 12px;
+  overflow-y:auto;
+}
+#sidebar.open{ transform:translateX(0); }
+.sidehead{
+  display:flex; justify-content:space-between; align-items:center;
+  color:#155b32; font-size:16px; padding-bottom:12px; margin-bottom:8px;
+  border-bottom:1px solid #e0ebdf;
+}
+.sidehead button{
+  border:0; background:transparent; font-size:18px; color:#788579; padding:2px 6px;
+}
+#sidebar nav{ display:flex; flex-direction:column; gap:8px; }
+#sidebar nav button, #sidebar nav a{
+  text-align:left; border:0; border-radius:13px; padding:12px 14px;
+  font-size:14px; font-weight:700; color:#28613c; text-decoration:none;
+  background:linear-gradient(145deg,#fff,#eef4ed);
+  box-shadow:3px 4px 8px #173d2512,-2px -2px 6px #ffffff;
+}
+#sidebar nav button:active, #sidebar nav a:active{ transform:scale(.97); }
+.sidesep{ height:1px; background:#e0ebdf; margin:6px 2px; }
 
 #login{ padding:40px 16px; max-width:360px; margin:auto; }
 #login h2{ color:#155b32; font-weight:800; }
@@ -164,6 +204,43 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 .vitem{ border-bottom:1px solid #e6ece4; padding:7px 0; font-size:13px; }
 .vitem .reason{ color:#c62828; }
 #allItems{ max-height:260px; overflow-y:auto; }
+
+.carousel{
+  display:flex; gap:10px; overflow-x:auto; padding:12px 12px 4px; scrollbar-width:none;
+}
+.carousel::-webkit-scrollbar{ display:none; }
+.statcard{
+  flex:none; min-width:118px;
+  background:linear-gradient(145deg,#ffffff,#f0f5ed);
+  border-radius:16px; padding:12px 14px;
+  box-shadow:6px 7px 16px rgba(36,79,48,.10), -3px -3px 10px rgba(255,255,255,.9);
+}
+.statcard .v{ font-size:21px; font-weight:800; margin-top:4px; }
+
+.tabs{
+  display:flex; gap:8px; overflow-x:auto; padding:4px 12px 10px; scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{
+  white-space:nowrap; border:1px solid #d9e7d8;
+  background:linear-gradient(145deg,#fff,#e9f1e8);
+  border-radius:16px; padding:8px 15px; font-size:13px; font-weight:700; color:#28613c;
+  box-shadow:3px 4px 8px #173d2518,-2px -2px 6px #ffffff;
+}
+.tab.on{
+  background:linear-gradient(145deg,#2b9855,#126337); color:#fff; border-color:transparent;
+  box-shadow:0 4px 12px #176b3a55;
+}
+
+.acc{ margin-top:10px; }
+.accsec{ border-bottom:1px solid #e6ece4; }
+.acchead{
+  width:100%; display:flex; justify-content:space-between; align-items:center;
+  background:none; border:0; padding:12px 2px; font-size:14px; font-weight:700; color:#28613c;
+  text-align:left;
+}
+.accicon{ color:#788579; font-size:12px; }
+.accbody{ padding:0 2px 8px; }
 </style>
 </head>
 <body>
@@ -175,8 +252,37 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   <button class="btn" onclick="login()">เข้าสู่ระบบ</button>
 </div>
 <div id="app" style="display:none">
-  <header><h1>ออเดอร์เข้า</h1><div><button onclick="openRcHub()">ใบเสร็จ</button><a href="dashboard.html" style="background:#fff;color:#2e7d32;border-radius:8px;padding:8px 10px;font-size:13px;text-decoration:none;margin-left:6px">แดชบอร์ด</a><button onclick="openRcHub()">ใบเสร็จ</button><button onclick="openMenu()">จัดการเมนู</button><button onclick="openPhoto()">รูปเมนู</button><button onclick="openSales()">ยอดขาย</button><button onclick="setHours()">เวลาเปิด-ปิด</button><button onclick="toggleShop()" id="shopbtn">รับออเดอร์: ...</button><button onclick="connectBT()" id="btbtn">ต่อเครื่องพิมพ์</button><button onclick="testPrint()">ทดสอบพิมพ์</button><button onclick="toggleSound()" id="sbtn">เสียง: ปิด</button></div></header>
+  <header>
+  <button id="hamBtn" onclick="openSidebar()" aria-label="เมนู">☰</button>
+  <h1>ออเดอร์เข้า</h1>
+  <div>
+    <button onclick="toggleShop()" id="shopbtn">รับออเดอร์: ...</button>
+    <button onclick="toggleSound()" id="sbtn">เสียง: ปิด</button>
+  </div>
+</header>
+<div id="sideOverlay" onclick="closeSidebar()"></div>
+<aside id="sidebar">
+  <div class="sidehead"><b>เมนูจัดการ</b><button onclick="closeSidebar()" aria-label="ปิด">✕</button></div>
+  <nav>
+    <button onclick="openRcHub()">🧾 ใบเสร็จ</button>
+    <a href="dashboard.html">📊 แดชบอร์ด</a>
+    <button onclick="openMenu()">🍹 จัดการเมนู</button>
+    <button onclick="openPhoto()">🖼️ รูปเมนู</button>
+    <button onclick="openSales()">💰 ยอดขาย</button>
+    <button onclick="setHours()">🕒 เวลาเปิด-ปิด</button>
+    <div class="sidesep"></div>
+    <button onclick="connectBT()" id="btbtn">🔗 ต่อเครื่องพิมพ์</button>
+    <button onclick="testPrint()">🖨️ ทดสอบพิมพ์</button>
+  </nav>
+</aside>
   <div id="st"></div>
+  <div class="carousel" id="statCarousel"></div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="all" onclick="setTab('all')">ทั้งหมด</button>
+    <button class="tab" data-t="new" onclick="setTab('new')">ใหม่</button>
+    <button class="tab" data-t="making" onclick="setTab('making')">กำลังทำ</button>
+    <button class="tab" data-t="done" onclick="setTab('done')">เสร็จแล้ว</button>
+  </div>
   <div id="list"></div>
 <div class="modal" id="mRc"><div class="sheet" id="sRc"></div></div>
 <div class="modal" id="mEd"><div class="sheet" id="sEd"></div></div>
@@ -203,6 +309,12 @@ async function login(){
   token = j.access_token; $("login").style.display="none"; $("app").style.display="block";
   poll(); setInterval(poll, 4000); loadShop(); setInterval(loadShop, 30000); loadMenuAll(); loadCatsPromos(); loadShopInfo(); loadShopInfo();
 }
+let orderTab = "all";
+function setTab(t){
+  orderTab = t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  draw();
+}
 async function poll(){
   try{
     const since = new Date(Date.now()-18*3600*1000).toISOString();
@@ -224,7 +336,17 @@ function beep(){
 function toggleSound(){ sound=!sound; $("sbtn").textContent="เสียง: "+(sound?"เปิด":"ปิด"); if(sound) beep(); }
 function line(c){ return [c.sweet?"หวาน "+c.sweet:"", ...(c.tops||[]), c.blend?"ปั่น":"", c.shot?"เพิ่มช็อต":"", c.note].filter(Boolean).join(" / "); }
 function draw(){
-  $("list").innerHTML = orders.map(o=>{ const cx = !!o.cancelled; return `<div class="card ${(o.status==='done'||cx)?'done':''} ${o.paid?'paid':''}">
+  const todayStr = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const todayOrders = orders.filter(o=>!o.cancelled && new Date(new Date(o.created_at).getTime()+7*3600000).toISOString().slice(0,10)===todayStr);
+  const stat = (label, val, color) => `<div class="statcard"><div class="small">${label}</div><div class="v" style="color:${color||'#176b3a'}">${val}</div></div>`;
+  $("statCarousel").innerHTML =
+    stat("ออเดอร์วันนี้", todayOrders.length) +
+    stat("ยอดวันนี้", todayOrders.reduce((a,o)=>a+Number(o.total),0)+" ฿") +
+    stat("ใหม่", orders.filter(o=>!o.cancelled && o.status==='new').length, "#1565c0") +
+    stat("กำลังทำ", orders.filter(o=>!o.cancelled && o.status==='making').length, "#e8a13d") +
+    stat("ยังไม่จ่าย", orders.filter(o=>!o.cancelled && !o.paid).length, "#c62828");
+  const filtered = orderTab==='all' ? orders : orders.filter(o=>o.status===orderTab && !o.cancelled);
+  $("list").innerHTML = filtered.map(o=>{ const cx = !!o.cancelled; return `<div class="card ${(o.status==='done'||cx)?'done':''} ${o.paid?'paid':''}">
     <div class="row"><span class="q">คิว ${o.id} · ${esc(o.nickname)}</span><b>${o.total} ฿</b></div>
     <div class="small">${new Date(o.created_at).toLocaleTimeString("th-TH")} · <b style="color:${o.pay_method==='cash'?'#c62828':'#1565c0'}">${o.pay_method==='cash'?'เงินสด':'พร้อมเพย์'}</b> · ${o.paid?"จ่ายแล้ว":"ยังไม่จ่าย"} · ${cx?'<b style="color:#c62828">ยกเลิกแล้ว</b>':o.status==='done'?'เสร็จแล้ว':o.status==='making'?'กำลังทำ':'ใหม่'}${o.edit_count>0?' · แก้ไข '+o.edit_count+' ครั้ง':''}</div>
     ${(o.items||[]).map(c=>`<div class="it"><b>${esc(c.name)}</b> x${c.qty}<br><span class="small">${esc(line(c))}</span></div>`).join("")}
@@ -367,14 +489,28 @@ async function loadMenuAll(){
   try{ const r=await fetch(SUPABASE_URL+"/rest/v1/menu_custom?select=*&order=idx.asc",{headers:H()}); const j=await r.json(); if(Array.isArray(j)) rows=j; }catch(e){}
   MENU_ALL = mergeMenu(rows);
 }
+let _accOpen = {};
+function toggleAcc(cat){ _accOpen[cat] = !_accOpen[cat]; openMenu(_scrollKeep=true); }
 function openMenu(){
+  const groups = {};
+  for(const m of MENU_ALL){ (groups[m.c] = groups[m.c] || []).push(m); }
+  const catNames = Object.keys(groups);
   $("sMenu").innerHTML = `<h3>จัดการเมนู</h3>
     <button class="mbtn" onclick="editItem(null)">+ เพิ่มเมนูใหม่</button>
     <button class="mbtn" onclick="openCats()">หมวดหมู่</button>
     <button class="mbtn" onclick="openPromos()">โปรโมชั่น</button>
-    ${MENU_ALL.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:8px 0;${m.active?'':'opacity:.5'}">
-      <div><b>${esc(m.n)}</b><div class="small">${esc(m.c)} · ${m.p} ฿${m.isNew?' · เมนูใหม่':''}${m.active?'':' · ซ่อนอยู่'}</div></div>
-      <div style="white-space:nowrap"><button class="small" onclick="editItem(${m.idx})">แก้ไข</button> <button class="small" onclick="toggleItem(${m.idx})">${m.active?'ซ่อน':'แสดง'}</button></div></div>`).join("")}
+    <div class="acc">
+    ${catNames.map(cat=>{
+      const items = groups[cat];
+      const open = !!_accOpen[cat];
+      return `<div class="accsec">
+        <button class="acchead" onclick="toggleAcc('${cat.replace(/'/g,"\\'")}')"><span>${esc(cat)} <span class="small">(${items.length})</span></span><span class="accicon">${open?'︿':'﹀'}</span></button>
+        ${open ? `<div class="accbody">${items.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:8px 0;${m.active?'':'opacity:.5'}">
+          <div><b>${esc(m.n)}</b><div class="small">${m.p} ฿${m.isNew?' · เมนูใหม่':''}${m.active?'':' · ซ่อนอยู่'}</div></div>
+          <div style="white-space:nowrap"><button class="small" onclick="editItem(${m.idx})">แก้ไข</button> <button class="small" onclick="toggleItem(${m.idx})">${m.active?'ซ่อน':'แสดง'}</button></div></div>`).join("")}</div>` : ""}
+      </div>`;
+    }).join("")}
+    </div>
     <button class="mbtn gray" onclick="closeM('mMenu')">ปิด</button>`;
   $("mMenu").classList.add("show");
 }
@@ -941,6 +1077,8 @@ async function setO(id, patch){
 
 // ===== พิมพ์ผ่านบลูทูธ (Web Bluetooth, ใช้ได้เฉพาะเครื่องพิมพ์แบบ BLE) =====
 let chr = null;
+function openSidebar(){ $("sidebar").classList.add("open"); $("sideOverlay").classList.add("show"); }
+function closeSidebar(){ $("sidebar").classList.remove("open"); $("sideOverlay").classList.remove("show"); }
 async function connectBT(){
   try{
     const dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000ffe0-0000-1000-8000-00805f9b34fb"]});
