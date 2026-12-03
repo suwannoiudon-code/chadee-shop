@@ -685,6 +685,13 @@ function customerAINormalize(v){return String(v||'').toLowerCase().replace(/[\s\
 function customerAISweet(text,m){
   if(!m.s) return '';
   const list=(m.sweetLevels&&m.sweetLevels.length)?m.sweetLevels:(m.s3?GLOBAL_SWEET3:GLOBAL_SWEET);
+  // Explicit numeric sweetness (e.g. หวาน 25%) must be treated as a sweetness option, never as quantity.
+  const percent=text.match(/หวาน\s*(\d{1,3})\s*%/);
+  if(percent){
+    const requested=Number(percent[1]);
+    const exact=list.find(x=>parseInt(String(x),10)===requested);
+    return exact||list.find(x=>String(x).includes('หวานปกติ'))||list.find(x=>String(x).startsWith('100'))||list[0]||'';
+  }
   if(/ไม่หวาน|หวานศูนย์|หวาน0|ไม่ใส่น้ำตาล/.test(text)) return list.find(x=>String(x).trim()==='0')||list[0]||'';
   if(/หวานน้อย|หวานนิดเดียว/.test(text)) return list.find(x=>String(x).includes('หวานน้อย'))||list.find(x=>/^25|^50/.test(String(x)))||list[0]||'';
   if(/หวานปกติ|หวานธรรมดา/.test(text)) return list.find(x=>String(x).includes('หวานปกติ'))||list.find(x=>String(x).startsWith('100'))||list[list.length-1]||'';
@@ -692,11 +699,14 @@ function customerAISweet(text,m){
   return list.find(x=>String(x).includes('หวานปกติ'))||list.find(x=>String(x).startsWith('100'))||'';
 }
 function customerAIQuantity(text,at){
-  const around=text.slice(Math.max(0,at),Math.min(text.length,at+45));
-  let m=around.match(/(?:จำนวน|เอา|ขอ)?\s*(\d+)\s*(?:แก้ว|ถุง|ชุด|ที่)?/);
+  const around=text.slice(Math.max(0,at),Math.min(text.length,at+55));
+  // Only accept a numeric quantity when it has a drink/unit marker, or an explicit quantity cue.
+  // This prevents values such as 25 in "หวาน 25%" from becoming 25 cups.
+  let m=around.match(/(?:จำนวน|เอา|ขอ)(\d{1,2})(?!\s*%)/);
+  if(!m) m=around.match(/(\d{1,2})(?:แก้ว|ถุง|ชุด|ที่)/);
   if(m) return Math.max(1,Math.min(30,parseInt(m[1],10)));
-  const words={'หนึ่ง':1,'สอง':2,'สาม':3,'สี่':4,'ห้า':5,'หก':6,'เจ็ด':7,'แปด':8,'เก้า':9,'สิบ':10,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10};
-  const w=around.match(/(หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)\s*(?:แก้ว|ถุง|ชุด)/);
+  const words={'หนึ่ง':1,'สอง':2,'สาม':3,'สี่':4,'ห้า':5,'หก':6,'เจ็ด':7,'แปด':8,'เก้า':9,'สิบ':10};
+  const w=around.match(/(หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)(?:แก้ว|ถุง|ชุด|ที่)/);
   return w?words[w[1]]:1;
 }
 function customerAIMenuMatches(text){
