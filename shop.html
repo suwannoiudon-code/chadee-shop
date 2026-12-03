@@ -241,6 +241,15 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 }
 .accicon{ color:#788579; font-size:12px; }
 .accbody{ padding:0 2px 8px; }
+
+/* AI voice cashier */
+.voice-panel{background:linear-gradient(145deg,#eff9ef,#fff);border:1px solid #d8ead8;border-radius:18px;padding:14px;margin:10px 0}
+.voice-mic{width:76px;height:76px;border:0;border-radius:50%;background:linear-gradient(145deg,#2b9855,#10532f);color:#fff;font-size:30px;box-shadow:0 8px 22px #176b3a44;display:block;margin:12px auto}
+.voice-mic.listening{background:linear-gradient(145deg,#e53935,#b71c1c);animation:voicePulse 1s infinite}
+@keyframes voicePulse{50%{box-shadow:0 0 0 12px #e5393522}}
+.voice-transcript{min-height:56px;background:#fff;border:1px solid #dce8dc;border-radius:12px;padding:10px;font-size:14px;white-space:pre-wrap}
+.voice-line{padding:9px 0;border-bottom:1px solid #e6ece4;font-size:14px}
+
 </style>
 </head>
 <body>
@@ -258,6 +267,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   <div>
     <button onclick="toggleShop()" id="shopbtn">รับออเดอร์: ...</button>
     <button onclick="toggleSound()" id="sbtn">เสียง: ปิด</button>
+    <button onclick="openVoiceCashier()" style="background:#dff5e4;color:#155b32">🎙️ AI รับออเดอร์</button>
   </div>
 </header>
 <div id="sideOverlay" onclick="closeSidebar()"></div>
@@ -289,6 +299,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <div class="modal" id="mMenu"><div class="sheet" id="sMenu"></div></div>
 <div class="modal" id="mPhoto"><div class="sheet" id="sPhoto"></div></div>
 <div class="modal" id="mSales"><div class="sheet" id="sSales"></div></div>
+<div class="modal" id="mVoice"><div class="sheet" id="sVoice"></div></div>
 <div class="modal" id="mRc"><div class="sheet" id="sRc"></div></div>
 <div class="modal" id="mEd"><div class="sheet" id="sEd"></div></div>
 </div>
@@ -307,7 +318,7 @@ async function login(){
   const j = await r.json();
   if(!j.access_token){alert("เข้าสู่ระบบไม่สำเร็จ");return;}
   token = j.access_token; $("login").style.display="none"; $("app").style.display="block";
-  poll(); setInterval(poll, 4000); loadShop(); setInterval(loadShop, 30000); loadMenuAll(); loadCatsPromos(); loadShopInfo(); loadShopInfo();
+  poll(); setInterval(poll, 4000); loadShop(); setInterval(loadShop, 30000); await loadMenuAll(); loadCatsPromos(); loadShopInfo(); loadShopInfo();
 }
 let orderTab = "all";
 function setTab(t){
@@ -1162,6 +1173,98 @@ async function testPrint(){
     $("st").textContent="ส่งข้อมูลไปเครื่องพิมพ์แล้ว ดูว่ามีตัวอักษรอังกฤษออกไหม และภาษาไทยออกไหม";
   }catch(e){ alert("ส่งไปเครื่องพิมพ์ไม่ได้: "+e.message); }
 }
+
+// ===== AI Voice Cashier (browser speech recognition + menu-grounded order parsing) =====
+let voiceCart = [], voiceRecognition = null, voiceListening = false;
+function openVoiceCashier(){
+  if(!token){ alert("กรุณาเข้าสู่ระบบหน้าร้านก่อน"); return; }
+  voiceCart=[];
+  $("sVoice").innerHTML = `<h3>🎙️ ผู้ช่วยรับออเดอร์ AI</h3>
+    <p class="small">พูดรายการเครื่องดื่มเป็นภาษาไทย เช่น “ชาไทยเย็นหวานน้อย 2 แก้ว โกโก้ปั่น 1 แก้ว”</p>
+    <div class="voice-panel">
+      <button class="voice-mic" id="voiceMic" onclick="toggleVoiceListen()">🎙️</button>
+      <div id="voiceState" style="text-align:center;font-weight:700;color:#176b3a">กดไมโครโฟนเพื่อเริ่มพูด</div>
+      <div class="small" style="margin-top:10px">ข้อความที่ฟังได้</div><div class="voice-transcript" id="voiceText">ยังไม่มีข้อความ</div>
+    </div>
+    <label class="small">หรือพิมพ์คำสั่งแทนเสียง</label>
+    <textarea id="voiceManual" rows="2" placeholder="เช่น ชาไทยเย็นหวานน้อย 2 แก้ว โกโก้ปั่น 1 แก้ว" style="width:100%;padding:11px;border:1px solid #d5e3d5;border-radius:12px;font:inherit"></textarea>
+    <button class="mbtn" onclick="parseVoiceOrder($('voiceManual').value)">วิเคราะห์รายการ</button>
+    <div id="voiceItems" class="voice-panel"><b>รายการที่ AI จับคู่ได้</b><p class="small">ยังไม่มีรายการ</p></div>
+    <label class="small">ชื่อคิว / ชื่อลูกค้า</label><input id="voiceNick" value="หน้าร้าน" maxlength="20" placeholder="ชื่อเล่นลูกค้า">
+    <label class="small">วิธีชำระเงิน</label><select id="voicePay"><option value="cash">เงินสดที่เคาน์เตอร์</option><option value="promptpay">พร้อมเพย์</option></select>
+    <button class="mbtn" onclick="submitVoiceOrder()">ยืนยันและส่งเข้าระบบออเดอร์</button>
+    <button class="mbtn gray" onclick="stopVoiceListen();closeM('mVoice')">ปิด</button>`;
+  $("mVoice").classList.add("show");
+}
+function toggleVoiceListen(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ alert("เบราว์เซอร์นี้ยังไม่รองรับการรับเสียง กรุณาเปิดเว็บไซต์ผ่าน Chrome หรือใช้ช่องพิมพ์คำสั่ง"); return; }
+  if(voiceListening){ stopVoiceListen(); return; }
+  voiceRecognition=new SR(); voiceRecognition.lang="th-TH"; voiceRecognition.continuous=false; voiceRecognition.interimResults=true;
+  voiceRecognition.onstart=()=>{voiceListening=true;$("voiceMic").classList.add("listening");$("voiceMic").textContent="■";$("voiceState").textContent="กำลังฟัง... พูดรายการเครื่องดื่มได้เลย";};
+  voiceRecognition.onresult=e=>{let finalText="", interim="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript;}const t=(finalText||interim).trim();$("voiceText").textContent=t||"กำลังฟัง...";if(finalText){$("voiceManual").value=finalText;parseVoiceOrder(finalText);}};
+  voiceRecognition.onerror=e=>{$("voiceState").textContent="รับเสียงไม่สำเร็จ: "+e.error;stopVoiceListen(false);};
+  voiceRecognition.onend=()=>stopVoiceListen(false);
+  voiceRecognition.start();
+}
+function stopVoiceListen(stop=true){if(stop&&voiceRecognition){try{voiceRecognition.stop();}catch(e){}}voiceListening=false;const b=$("voiceMic");if(b){b.classList.remove("listening");b.textContent="🎙️";}if($("voiceState")&&$("voiceState").textContent.includes("กำลังฟัง"))$("voiceState").textContent="หยุดฟังแล้ว";}
+function thaiNumberAt(s){
+  const m=s.match(/(?:จำนวน\s*)?(\d+|หนึ่ง|เอ็ด|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)\s*(?:แก้ว|ที่|อัน)?/);
+  if(!m)return 1;const map={หนึ่ง:1,เอ็ด:1,สอง:2,สาม:3,สี่:4,ห้า:5,หก:6,เจ็ด:7,แปด:8,เก้า:9,สิบ:10};return Math.max(1,Math.min(30,Number(m[1])||map[m[1]]||1));
+}
+function parseVoiceOrder(raw){
+  if(!MENU_ALL.length){alert("กำลังโหลดเมนูจากฐานข้อมูล กรุณารอสักครู่แล้วลองใหม่");return;}
+  const text=String(raw||"").replace(/[ๆ]/g," ").replace(/\s+/g," ").trim(); if(!text)return;
+  const source=MENU_ALL.filter(m=>m.active!==false).slice().sort((a,b)=>b.n.length-a.n.length);
+  const found=[];let occupied=[];
+  for(const m of source){
+    const name=m.n.trim();let at=0;
+    while((at=text.indexOf(name,at))!==-1){
+      if(occupied.some(x=>at>=x[0]&&at<x[1])){at+=name.length;continue;}
+      const after=text.slice(at+name.length,at+name.length+24);
+      const qty=thaiNumberAt(after);
+      const around=text.slice(Math.max(0,at-28),Math.min(text.length,at+name.length+35));
+      let sweet="";if(m.s||m.s3){const levels=m.s3?E_SWEET3:E_SWEET; sweet=levels.find(x=>around.includes(x))|| (around.includes("หวานน้อย")?(m.s3?"50":"50 (หวานน้อย)"):around.includes("ไม่หวาน")?"0":around.includes("หวานปกติ")?(m.s3?"100":"100 (หวานปกติ)"):"");}
+      const tops=E_TOPS.filter(t=>around.includes(t[0])).map(t=>t[0]);
+      const blend=!!(m.b&&(/ปั่นเพิ่ม|เพิ่มปั่น/.test(around)));
+      const shot=!!(m.k&&/เพิ่มช็อต/.test(around));
+      const unit=Number(m.p)+tops.reduce((a,n)=>a+(E_TOPS.find(t=>t[0]===n)||[n,0])[1],0)+(blend?Number(m.b):0)+(shot?E_SHOT:0);
+      found.push({idx:m.idx,promo:"",name:m.n,sweet,tops,blend,shot,note:"",qty,unit});occupied.push([at,at+name.length]);at+=name.length;
+    }
+  }
+  // Combine repeated identical menu/options into one line.
+  const merged=[];for(const x of found){const key=JSON.stringify([x.idx,x.sweet,x.tops,x.blend,x.shot]);const old=merged.find(y=>y._key===key);if(old)old.qty+=x.qty;else merged.push({...x,_key:key});}
+  voiceCart=merged.map(({_key,...x})=>x);renderVoiceItems();
+  if(!voiceCart.length){$("voiceState").textContent="ยังจับคู่ชื่อเมนูไม่ได้ ลองพูดชื่อเมนูให้ตรงกับรายการในร้าน หรือพิมพ์คำสั่ง";}
+  else $("voiceState").textContent="พบ "+voiceCart.length+" รายการเมนู กรุณาตรวจสอบก่อนยืนยัน";
+}
+function renderVoiceItems(){
+  const box=$("voiceItems");if(!box)return;
+  if(!voiceCart.length){box.innerHTML="<b>รายการที่ AI จับคู่ได้</b><p class='small'>ยังไม่มีรายการ</p>";return;}
+  const total=voiceCart.reduce((a,x)=>a+x.qty*x.unit,0);
+  box.innerHTML="<b>รายการที่ AI จับคู่ได้</b>"+voiceCart.map((x,i)=>`<div class="voice-line"><b>${esc(x.name)}</b> × ${x.qty}<br><span class="small">${esc([x.sweet?"หวาน "+x.sweet:"",...x.tops,x.blend?"ปั่นเพิ่ม":"",x.shot?"เพิ่มช็อต":""].filter(Boolean).join(" / ")||"ไม่ระบุตัวเลือก")}</span><div class="row"><span>${x.unit*x.qty} ฿</span><span><button onclick="voiceQty(${i},-1)">−</button> <button onclick="voiceQty(${i},1)">+</button> <button onclick="voiceRemove(${i})">ลบ</button></span></div></div>`).join("")+`<div class="row" style="padding-top:10px"><b>ยอดรวม</b><b style="font-size:20px;color:#176b3a">${total} บาท</b></div>`;
+}
+function voiceQty(i,d){if(!voiceCart[i])return;voiceCart[i].qty=Math.max(1,voiceCart[i].qty+d);renderVoiceItems();}
+function voiceRemove(i){voiceCart.splice(i,1);renderVoiceItems();}
+async function submitVoiceOrder(){
+  if(!voiceCart.length){alert("ยังไม่มีรายการสินค้า");return;}
+  if(!shopOpen){alert("ขณะนี้ร้านปิดรับออเดอร์ ระบบไม่สามารถส่งรายการได้");return;}
+  const nick=$("voiceNick").value.trim()||"หน้าร้าน", pay=$("voicePay").value;
+  const total=voiceCart.reduce((a,x)=>a+x.qty*x.unit,0);
+  const summary=voiceCart.map(x=>`${x.name} x${x.qty}${x.sweet?" หวาน "+x.sweet:""}`).join("\n");
+  if(!confirm("ยืนยันส่งออเดอร์นี้หรือไม่?\n\n"+summary+"\n\nรวม "+total+" บาท"))return;
+  try{
+    const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/create_order",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_nickname:nick,p_items:voiceCart,p_total:total,p_pay:pay})});
+    if(!r.ok)throw new Error(await r.text());
+    const saved=await r.json();
+    stopVoiceListen();closeM("mVoice");await poll();
+    const id=Number(saved.id||saved.order_id||saved);
+    const o=orders.find(x=>x.id===id);
+    if(o){printOrder(id);}else if(id){setTimeout(async()=>{await poll();if(orders.some(x=>x.id===id))printOrder(id);},700);}
+    alert("ส่งออเดอร์สำเร็จ คิวที่ "+id+" ยอด "+(saved.total||total)+" บาท");
+  }catch(e){alert("ส่งออเดอร์ไม่สำเร็จ: "+e.message);}
+}
+
 </script>
 </body>
 </html>
