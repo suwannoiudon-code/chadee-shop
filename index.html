@@ -341,10 +341,40 @@ header .hs{ font-size:12px; opacity:.85; font-weight:400; margin-top:2px; }
 .searchBox input{ width:100%; padding:12px 14px; border-radius:16px; border:1px solid #d9e7d8; font-size:15px; background:linear-gradient(145deg,#fff,#edf3eb); box-shadow:inset 2px 2px 5px #00000008; }
 .badge{ position:absolute; top:-6px; left:10px; background:linear-gradient(135deg,#e8bd65,#c8922f); color:#3a2a06; font-size:10px; font-weight:800; padding:3px 9px; border-radius:10px; box-shadow:0 3px 8px #0003; }
 .item{ margin-top:16px; }
+
+.sigShow{ margin:14px 13px 4px; position:relative; }
+.sigTrack{
+  display:flex; transition:transform .5s ease;
+  border-radius:20px; overflow:hidden;
+  box-shadow:7px 8px 20px rgba(36,79,48,.14), -4px -4px 12px rgba(255,255,255,.9);
+}
+.sigSlide{
+  flex:none; width:100%; aspect-ratio:16/9; position:relative; background:#e8f0e8;
+}
+.sigSlide img, .sigSlide video{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+.sigCap{
+  position:absolute; left:0; right:0; bottom:0;
+  background:linear-gradient(0deg, rgba(8,30,16,.75), transparent);
+  color:#fff; padding:28px 16px 12px;
+  display:flex; justify-content:space-between; align-items:flex-end;
+}
+.sigCap b{ font-size:16px; text-shadow:0 2px 6px #0007; }
+.sigCap span{
+  background:linear-gradient(145deg,#e8bd65,#d4a24a); color:#2b1c05;
+  font-weight:800; font-size:13px; padding:4px 10px; border-radius:10px;
+}
+.sigDots{ display:flex; justify-content:center; gap:6px; margin-top:10px; }
+.sigDot{
+  width:7px; height:7px; border-radius:50%; background:#c9d8c6; cursor:pointer; transition:.2s;
+}
+.sigDot.on{ width:18px; border-radius:5px; background:#176b3a; }
 </style>
 </head>
 <body>
 <header id="hdr"><h1 style="margin:0"><span class="hn" id="hdrName">ร้านน้ำปั่นชาดี</span><div class="hs">สั่งกลับบ้าน</div></h1></header>
+<div class="sigShow" id="sigShow" style="display:none"></div>
 <div class="searchBox"><input id="search" placeholder="ค้นหาเมนู..." oninput="onSearch()"></div>
 <div class="cats" id="cats"></div>
 <div id="closed" style="display:none;background:#c62828;color:#fff;padding:12px;text-align:center;font-size:15px"></div>
@@ -376,6 +406,35 @@ function setCat(c){cat=c;drawCats();drawList();}
 let BESTSELLERS = new Set();
 let searchTerm = "";
 function onSearch(){ searchTerm = $("search").value.trim(); drawList(); }
+let sigTimer = null, sigIdx = 0;
+function isVideoUrl(url){ return /\.(mp4|webm|mov)(\?|$)/i.test(url||""); }
+function drawSignatureShow(){
+  const slides = MENU.filter(m => m.rec && PHOTO[m.idx]).map(m => ({ m, url: PHOTO[m.idx] }));
+  const box = $("sigShow");
+  if(!slides.length){ box.style.display = "none"; clearInterval(sigTimer); return; }
+  box.style.display = "block";
+  sigIdx = Math.min(sigIdx, slides.length - 1);
+  box.innerHTML = `
+    <div class="sigTrack" id="sigTrack">
+      ${slides.map(s => `<div class="sigSlide" onclick="pick(${s.m.idx})">
+        ${isVideoUrl(s.url)
+          ? `<video src="${s.url}" autoplay muted loop playsinline></video>`
+          : `<img src="${s.url}" loading="lazy">`}
+        <div class="sigCap"><b>${esc(s.m.n)}</b><span>${s.m.p} ฿</span></div>
+      </div>`).join("")}
+    </div>
+    <div class="sigDots">${slides.map((s,k)=>`<span class="sigDot ${k===sigIdx?'on':''}" onclick="sigGoto(${k})"></span>`).join("")}</div>`;
+  sigApply(slides.length);
+  clearInterval(sigTimer);
+  if(slides.length > 1) sigTimer = setInterval(()=>sigGoto((sigIdx+1) % slides.length), 4500);
+}
+function sigApply(n){
+  const track = $("sigTrack");
+  if(track) track.style.transform = `translateX(-${sigIdx*100}%)`;
+  document.querySelectorAll(".sigDot").forEach((d,k)=>d.classList.toggle("on", k===sigIdx));
+}
+function sigGoto(k){ sigIdx = k; sigApply(); }
+function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function drawList(){
   const q = searchTerm.toLowerCase();
   const rows = (q ? MENU.filter(m=>m.n.toLowerCase().includes(q)) : MENU.filter(m=>m.c===cat)).map(m=>[m,m.idx]);
@@ -569,7 +628,7 @@ async function loadMenu(){
     MENU = out.filter(m => !(CATS_CUST[m.c] && CATS_CUST[m.c].active===false));
     cats = orderNames([...new Set(MENU.map(m=>m.c))]);
     if(!cat || !cats.includes(cat)) cat = cats[0];
-    drawCats(); drawList();
+    drawCats(); drawList(); drawSignatureShow();
   }catch(e){}
 }
 async function loadPhotos(){
@@ -578,7 +637,7 @@ async function loadPhotos(){
     const j = await r.json();
     PHOTO = {};
     for(const p of j){ PHOTO[p.idx] = SUPABASE_URL+"/storage/v1/object/public/menu-images/"+p.file+"?v="+encodeURIComponent(p.updated_at); }
-    drawList();
+    drawList(); drawSignatureShow();
   }catch(e){}
 }
 function bkkHM(){ return new Date(Date.now()+7*3600000).toISOString().slice(11,16); }
