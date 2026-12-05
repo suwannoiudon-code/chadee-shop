@@ -241,6 +241,29 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 }
 .accicon{ color:#788579; font-size:12px; }
 .accbody{ padding:0 2px 8px; }
+
+/* Chadee AI — owner-only assistant UI, isolated from POS */
+#chadeeAiLauncher{position:fixed;right:18px;bottom:18px;z-index:17;border:0;border-radius:999px;padding:12px 18px;background:#155e37;color:white;font:700 15px "Kanit",sans-serif;box-shadow:0 8px 24px #123b2880;cursor:pointer}
+#chadeeAiPanel[hidden]{display:none!important}
+#chadeeAiPanel{position:fixed;right:14px;bottom:75px;z-index:18;width:min(430px,calc(100vw - 28px));height:min(660px,calc(100dvh - 100px));background:#fff;border:1px solid #d9e8d9;border-radius:20px;box-shadow:0 14px 45px #102d2560;display:flex;flex-direction:column;overflow:hidden;color:#24372a}
+#chadeeAiPanel button,#chadeeAiPanel input{font:inherit}
+.chadee-ai-head{background:linear-gradient(135deg,#104b2c,#25864c);color:#fff;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chadee-ai-head button{border:1px solid #ffffff66;background:#ffffff20;border-radius:9px;color:#fff;padding:4px 10px;cursor:pointer}
+#chadeeAiStatus{font-size:12px;padding:7px 12px;background:#f0f6ee;color:#386348}
+#chadeeAiLog{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:10px}
+.chadee-ai-bubble{padding:9px 12px;max-width:93%;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:14px;background:#f0f4ee;align-self:flex-start}
+.chadee-ai-bubble.owner{align-self:flex-end;background:#e0f2e5}
+.chadee-ai-config{border-top:1px solid #e4ece4;padding:7px 12px;font-size:12px}
+.chadee-ai-config summary{cursor:pointer;color:#216640;font-weight:700}
+.chadee-ai-config input[type=url]{width:100%;padding:8px;border-radius:8px;border:1px solid #cdddcd;font-size:12px!important;margin-top:6px}
+.chadee-ai-config button{border:0;border-radius:9px;background:#e1ede2;color:#155d35;padding:7px 9px;margin:6px 0;cursor:pointer}
+.chadee-ai-config label{display:flex;align-items:flex-start;gap:5px;margin-top:6px}
+.chadee-ai-send{display:flex;gap:7px;border-top:1px solid #e4ece4;padding:10px}
+.chadee-ai-send input{flex:1;min-width:0;border:1px solid #d3dfd3;border-radius:10px;padding:11px;font-size:14px!important}
+.chadee-ai-send button{border:0;border-radius:10px;background:#176b3a;color:#fff;padding:8px 14px;cursor:pointer}
+.chadee-ai-send button:disabled{opacity:.5;cursor:default}
+@media(max-width:520px){#chadeeAiLauncher{right:12px;bottom:12px}#chadeeAiPanel{right:8px;left:8px;bottom:66px;width:auto;height:calc(100dvh - 78px);border-radius:16px}}
+
 </style>
 </head>
 <body>
@@ -291,6 +314,27 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <div class="modal" id="mSales"><div class="sheet" id="sSales"></div></div>
 <div class="modal" id="mRc"><div class="sheet" id="sRc"></div></div>
 <div class="modal" id="mEd"><div class="sheet" id="sEd"></div></div>
+
+<!-- AI assistant is inside #app: only visible after the existing Supabase login succeeds -->
+<button id="chadeeAiLauncher" type="button" onclick="chadeeAIToggle()">🤖 คุยกับ Chadee AI</button>
+<section id="chadeeAiPanel" hidden aria-label="ผู้ช่วย Chadee AI หน้าร้าน">
+  <div class="chadee-ai-head"><div><b>🤖 Chadee AI</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
+  <div id="chadeeAiStatus" role="status">เชื่อมต่อผ่าน Bridge ในคอมร้าน</div>
+  <div id="chadeeAiLog" aria-live="polite"><div class="chadee-ai-bubble">สวัสดีครับ ผมคือ Chadee AI ผู้ช่วยหน้าร้าน ถามเรื่องเมนูหรือการทำงานของร้านได้เลยครับ (AI ไม่มีสิทธิ์แก้ไขหรือยืนยันออเดอร์)</div></div>
+  <details class="chadee-ai-config"><summary>⚙ ตั้งค่าการเชื่อมต่อ / ทดสอบ Bridge</summary>
+    <label for="chadeeAiEndpoint">URL ของ Bridge API (คอมใช้ localhost; มือถือใช้ Tailscale Serve HTTPS)</label>
+    <input id="chadeeAiEndpoint" type="url" value="http://127.0.0.1:8787/api/chat" spellcheck="false" autocomplete="off">
+    <button type="button" onclick="chadeeAITest()">ทดสอบ /health</button>
+    <div>ตั้งค่าเฉพาะ Bridge ที่เจ้าของร้านควบคุม ระบบจะส่ง Supabase access token ไปยัง URL นี้เมื่อสนทนา</div>
+    <label><input id="chadeeAiShareContext" type="checkbox"> ให้ AI อ่านสรุปออเดอร์/เมนูที่หน้า POS โหลดอยู่ (ไม่ส่งชื่อลูกค้า)</label>
+    <div>ผลสรุปไม่ใช่รายงานยอดขายเต็มวัน: หน้า POS โหลดออเดอร์ล่าสุดไม่เกิน 100 รายการย้อนหลัง 18 ชั่วโมง</div>
+  </details>
+  <form class="chadee-ai-send" onsubmit="chadeeAISend(event)">
+    <input id="chadeeAiQuestion" aria-label="ข้อความถึง Chadee AI" maxlength="1200" placeholder="พิมพ์คำถามถึง Chadee AI..." required>
+    <button id="chadeeAiSendBtn" type="submit">ส่ง</button>
+  </form>
+</section>
+
 </div>
 <script>
 // ===== ตั้งค่า (แก้ตรงนี้) =====
@@ -1162,6 +1206,103 @@ async function testPrint(){
     $("st").textContent="ส่งข้อมูลไปเครื่องพิมพ์แล้ว ดูว่ามีตัวอักษรอังกฤษออกไหม และภาษาไทยออกไหม";
   }catch(e){ alert("ส่งไปเครื่องพิมพ์ไม่ได้: "+e.message); }
 }
+
+// ===== Chadee AI Bridge UI (read-only; deliberately never calls POS mutations) =====
+const chadeeAIHistory = [];
+let chadeeAIBusy = false;
+function chadeeAIToggle(){
+  const p=$("chadeeAiPanel"); p.hidden=!p.hidden;
+  if(!p.hidden) $("chadeeAiQuestion").focus();
+}
+function chadeeAIStatus(msg){ $("chadeeAiStatus").textContent=msg; }
+function chadeeAIAppend(role,msg){
+  const box=document.createElement("div");
+  box.className="chadee-ai-bubble"+(role==="owner"?" owner":"");
+  box.textContent=msg; // Never render model output as HTML
+  $("chadeeAiLog").appendChild(box);
+  $("chadeeAiLog").scrollTop=$("chadeeAiLog").scrollHeight;
+}
+function chadeeAIEndpoint(){
+  const raw=$("chadeeAiEndpoint").value.trim();
+  let u;
+  try{u=new URL(raw);}catch(e){throw new Error("URL ของ Bridge ไม่ถูกต้อง");}
+  if(u.username||u.password||u.hash||u.search) throw new Error("URL Bridge ต้องไม่มี user/password, query หรือ #");
+  const local=u.protocol==="http:" && (u.hostname==="127.0.0.1"||u.hostname==="localhost") && u.port==="8787";
+  const tailnet=u.protocol==="https:" && u.hostname.endsWith(".ts.net");
+  if(!local&&!tailnet) throw new Error("อนุญาตเฉพาะ http://127.0.0.1:8787 หรือ HTTPS ของ Tailscale Serve (*.ts.net) เพื่อป้องกันการส่ง Token ไปเว็บอื่น");
+  if(u.pathname!=="/api/chat") throw new Error("เส้นทาง Bridge ต้องเป็น /api/chat");
+  return u;
+}
+function chadeeAIReadReply(data){
+  if(typeof data==="string") return data;
+  if(!data||typeof data!=="object") return "";
+  const x=data.reply??data.response??data.answer??data.text??data.message?.content??data.message??data.result?.reply??data.result?.response;
+  return typeof x==="string"?x:"";
+}
+function chadeeAIShopContext(){
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Bangkok"});
+  const dateTH=s=>new Date(s).toLocaleDateString("en-CA",{timeZone:"Asia/Bangkok"});
+  const relevant=orders.filter(o=>!o.cancelled&&dateTH(o.created_at)===today);
+  const paid=relevant.filter(o=>o.paid);
+  const active=orders.filter(o=>!o.cancelled);
+  const menu=MENU_ALL.filter(m=>m.active).slice(0,160).map(m=>m.n+" "+m.p+" บาท");
+  return [
+    "ข้อมูลอ่านอย่างเดียวจากหน้า POS ณ "+new Date().toLocaleString("th-TH")+" (ประเทศไทย)",
+    "หมายเหตุ: หน้า POS โหลดออเดอร์ไม่เกิน 100 รายการย้อนหลัง 18 ชั่วโมง สถิตินี้อาจไม่ครบทั้งวัน",
+    "ออเดอร์วันนี้ที่โหลดได้ "+relevant.length+" รายการ",
+    "ชำระแล้วในรายการที่โหลด "+paid.length+" รายการ รวม "+paid.reduce((a,o)=>a+Number(o.total||0),0)+" บาท (ไม่ใช่ยอดขายบัญชีที่ตรวจสอบแล้ว)",
+    "ออเดอร์ใหม่ "+active.filter(o=>o.status==="new").length+" รายการ, กำลังทำ "+active.filter(o=>o.status==="making").length+" รายการ",
+    "เมนูที่โหลด: "+menu.join("; ")
+  ].join("\n");
+}
+async function chadeeAITest(){
+  try{
+    const u=chadeeAIEndpoint(); u.pathname="/health";
+    chadeeAIStatus("กำลังตรวจ /health...");
+    const r=await fetch(u.toString(),{method:"GET",cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const data=await r.json();
+    if(data.ok!==true) throw new Error("Bridge ไม่ส่ง ok:true");
+    chadeeAIStatus("Bridge /health ผ่าน ✓ (ยังไม่ใช่การทดสอบ Token)");
+  }catch(e){chadeeAIStatus("ทดสอบไม่ผ่าน: "+e.message+" — ตรวจ Bridge, CORS, HTTPS/Tailscale");}
+}
+async function chadeeAISend(event){
+  event.preventDefault();
+  if(chadeeAIBusy) return;
+  const q=$("chadeeAiQuestion").value.trim();
+  if(!q)return;
+  if(!token){chadeeAIStatus("กรุณาเข้าสู่ระบบ POS ด้วย Supabase Auth ก่อน");return;}
+  let url;
+  try{url=chadeeAIEndpoint().toString();}catch(e){chadeeAIStatus(e.message);return;}
+  chadeeAIBusy=true;$("chadeeAiSendBtn").disabled=true;
+  $("chadeeAiQuestion").value="";
+  chadeeAIAppend("owner",q);
+  chadeeAIStatus("กำลังถาม chadee-ai:latest ผ่าน Bridge...");
+  const history=chadeeAIHistory.slice(-6).map(x=>(x.role==="owner"?"เจ้าของร้าน: ":"AI: ")+x.text).join("\n");
+  const system="คุณคือ Chadee AI ผู้ช่วยเจ้าของร้านน้ำปั่นชาดี ตอบภาษาไทยสั้น ชัดเจน ห้ามอ้างว่าคุณแก้ไข ยืนยัน ยกเลิกหรือรับเงินออเดอร์แล้ว ทุกการทำรายการต้องทำใน POS โดยมนุษย์เท่านั้น";
+  const context=$("chadeeAiShareContext").checked?chadeeAIShopContext():"ไม่ได้ให้ข้อมูลออเดอร์หรือเมนูจาก POS";
+  const message=[system,context,history?"บทสนทนาก่อนหน้า:\n"+history:"","คำถามเจ้าของร้าน: "+q].filter(Boolean).join("\n\n");
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),90000);
+  try{
+    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({message}),signal:controller.signal});
+    if(r.status===401||r.status===403)throw new Error("สิทธิ์ไม่ผ่าน ("+r.status+"): ตรวจ Supabase access token และ ALLOWED_USER_IDS; หาก Token หมดอายุ ให้ล็อกอินใหม่");
+    if(!r.ok)throw new Error("Bridge ตอบ HTTP "+r.status);
+    const data=await r.json();
+    const reply=chadeeAIReadReply(data);
+    if(!reply)throw new Error("Bridge ส่งรูปแบบคำตอบที่ UI ยังไม่รู้จัก โปรดตรวจ response schema ของ /api/chat");
+    chadeeAIAppend("assistant",reply);
+    chadeeAIHistory.push({role:"owner",text:q},{role:"assistant",text:reply});
+    if(chadeeAIHistory.length>12)chadeeAIHistory.splice(0,chadeeAIHistory.length-12);
+    chadeeAIStatus("เชื่อมต่อและยืนยันตัวตนผ่าน ✓ · AI อ่านอย่างเดียว");
+  }catch(e){
+    const reason=e.name==="AbortError"?"Bridge ตอบช้าเกิน 90 วินาที":e.message;
+    chadeeAIAppend("assistant","ส่งไม่สำเร็จ: "+reason);
+    chadeeAIStatus("เชื่อมต่อไม่สำเร็จ — "+reason);
+  }finally{clearTimeout(timeout);chadeeAIBusy=false;$("chadeeAiSendBtn").disabled=false;}
+}
+// ===== End Chadee AI Bridge UI =====
+
 </script>
 </body>
 </html>
