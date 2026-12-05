@@ -1285,7 +1285,7 @@ async function chadeeAISend(event){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   try{
-    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({message}),signal:controller.signal});
+    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({messages:[{role:"user",content:message}]}),signal:controller.signal});
     if(r.status===401||r.status===403)throw new Error("สิทธิ์ไม่ผ่าน ("+r.status+"): ตรวจ Supabase access token และ ALLOWED_USER_IDS; หาก Token หมดอายุ ให้ล็อกอินใหม่");
     if(!r.ok)throw new Error("Bridge ตอบ HTTP "+r.status);
     const data=await r.json();
