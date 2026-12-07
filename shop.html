@@ -327,7 +327,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
     <button type="button" onclick="chadeeAITest()">ทดสอบ /health</button>
     <div>ตั้งค่าเฉพาะ Bridge ที่เจ้าของร้านควบคุม ระบบจะส่ง Supabase access token ไปยัง URL นี้เมื่อสนทนา</div>
     <label><input id="chadeeAiShareContext" type="checkbox"> ให้ AI อ่านสรุปออเดอร์/เมนูที่หน้า POS โหลดอยู่ (ไม่ส่งชื่อลูกค้า)</label>
-    <div>ผลสรุปไม่ใช่รายงานยอดขายเต็มวัน: หน้า POS โหลดออเดอร์ล่าสุดไม่เกิน 100 รายการย้อนหลัง 18 ชั่วโมง</div>
+    <div>V2 อ่านข้อมูลเฉพาะคำถาม ยอดขายจาก sales_log วันนี้ และออเดอร์ค้างจากฐานข้อมูล (อ่านอย่างเดียว)</div>
   </details>
   <form class="chadee-ai-send" onsubmit="chadeeAISend(event)">
     <input id="chadeeAiQuestion" aria-label="ข้อความถึง Chadee AI" maxlength="1200" placeholder="พิมพ์คำถามถึง Chadee AI..." required>
@@ -1239,21 +1239,46 @@ function chadeeAIReadReply(data){
   const x=data.reply??data.response??data.answer??data.text??data.message?.content??data.message??data.result?.reply??data.result?.response;
   return typeof x==="string"?x:"";
 }
-function chadeeAIShopContext(){
-  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Bangkok"});
-  const dateTH=s=>new Date(s).toLocaleDateString("en-CA",{timeZone:"Asia/Bangkok"});
-  const relevant=orders.filter(o=>!o.cancelled&&dateTH(o.created_at)===today);
-  const paid=relevant.filter(o=>o.paid);
-  const active=orders.filter(o=>!o.cancelled);
-  const menu=MENU_ALL.filter(m=>m.active).slice(0,160).map(m=>m.n+" "+m.p+" บาท");
-  return [
-    "ข้อมูลอ่านอย่างเดียวจากหน้า POS ณ "+new Date().toLocaleString("th-TH")+" (ประเทศไทย)",
-    "หมายเหตุ: หน้า POS โหลดออเดอร์ไม่เกิน 100 รายการย้อนหลัง 18 ชั่วโมง สถิตินี้อาจไม่ครบทั้งวัน",
-    "ออเดอร์วันนี้ที่โหลดได้ "+relevant.length+" รายการ",
-    "ชำระแล้วในรายการที่โหลด "+paid.length+" รายการ รวม "+paid.reduce((a,o)=>a+Number(o.total||0),0)+" บาท (ไม่ใช่ยอดขายบัญชีที่ตรวจสอบแล้ว)",
-    "ออเดอร์ใหม่ "+active.filter(o=>o.status==="new").length+" รายการ, กำลังทำ "+active.filter(o=>o.status==="making").length+" รายการ",
-    "เมนูที่โหลด: "+menu.join("; ")
-  ].join("\n");
+async function chadeeAIShopContext(q){
+  const norm=x=>String(x||"").toLowerCase().replace(/\s+/g,"");
+  const query=norm(q);
+  const menu=MENU_ALL.filter(m=>m.active);
+  const matches=menu.filter(m=>{const n=norm(m.n); return n.length>=2 && (query.includes(n)||Array.from({length:Math.max(0,n.length-2)},(_,i)=>n.slice(i,i+3)).some(t=>query.includes(t)));});
+  const parts=[];
+  if(/เมนู|ราคา|กี่บาท|ชา|กาแฟ|ปั่น|โกโก้/.test(q)){
+    const selected=matches.length?matches:menu.slice(0,12);
+    parts.push("เมนูราคาฐาน (ไม่รวมตัวเลือก/โปรโมชั่น): "+selected.slice(0,12).map(m=>m.n+" "+m.p+" บาท").join("; ")+(matches.length?"":" (ตัวอย่าง ไม่ใช่ผลค้นหาตรงคำถาม)"));
+  }
+  if(/ออเดอร์|คิว|ค้าง|กำลังทำ/.test(q)){
+    const r=await fetch(SUPABASE_URL+"/rest/v1/orders?cancelled=eq.false&status=in.(new,making)&select=id,status&limit=1000",{headers:H()});
+    if(!r.ok) throw new Error("อ่านออเดอร์ไม่สำเร็จ HTTP "+r.status);
+    const rows=await r.json(); if(!Array.isArray(rows))throw new Error("ข้อมูลออเดอร์ผิดรูปแบบ");
+    parts.push("ออเดอร์ค้างที่อ่านได้ "+rows.length+" รายการ: ใหม่ "+rows.filter(o=>o.status==="new").length+" กำลังทำ "+rows.filter(o=>o.status==="making").length+" (สูงสุด 1000 รายการ อาจถูกจำกัดโดยฐานข้อมูล)");
+  }
+  if(/ยอดขาย|ขาย|รายได้|กี่แก้ว|เงินสด|พร้อมเพย์/.test(q)){
+    const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const from=encodeURIComponent(day+"T00:00:00+07:00"),to=encodeURIComponent(day+"T23:59:59.999+07:00");
+    const rows=[]; let complete=false;
+    for(let offset=0;offset<10000;offset+=500){
+      const r=await fetch(SUPABASE_URL+"/rest/v1/sales_log?paid_at=gte."+from+"&paid_at=lte."+to+"&select=order_id,item_name,qty,line_total,pay_method,paid_at&order=paid_at.asc,order_id.asc,item_name.asc&limit=500&offset="+offset,{headers:{...H(),Prefer:"count=exact"}});
+      if(!r.ok)throw new Error("อ่านยอดขายไม่สำเร็จ HTTP "+r.status);
+      const batch=await r.json(); if(!Array.isArray(batch))throw new Error("ข้อมูลยอดขายผิดรูปแบบ");
+      rows.push(...batch); const total=Number((r.headers.get("content-range")||"").split("/")[1]);
+      if(Number.isFinite(total)&&rows.length>=total){complete=true;break;} if(batch.length!==500)break;
+    }
+    const agg=new Map(); for(const x of rows)agg.set(x.item_name,(agg.get(x.item_name)||0)+Number(x.qty||0));
+    const sum=arr=>arr.reduce((a,x)=>a+Number(x.line_total||0),0);
+    parts.push("ยอดจาก sales_log วันนี้ "+day+" (เวลาไทย) "+(complete?"อ่านครบตามจำนวนที่ API รายงาน":"อาจไม่ครบ ห้ามเรียกว่ายอดรวมทั้งวัน")+": "+sum(rows)+" บาท, จำนวนสินค้า "+rows.reduce((a,x)=>a+Number(x.qty||0),0)+", บิล "+new Set(rows.map(x=>x.order_id)).size+", เงินสด "+sum(rows.filter(x=>x.pay_method==="cash"))+" บาท, วิธีอื่น "+sum(rows.filter(x=>x.pay_method!=="cash"))+" บาท; ขายดีตามจำนวน: "+[...agg].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x.join(" x")).join(", "));
+  }
+  return parts.join("\n").slice(0,1800)||"ไม่มีข้อมูลเฉพาะคำถามนี้จาก POS";
+}
+function chadeeAIPayload(q,context){
+  const messages=chadeeAIHistory.slice(-4).map(x=>({role:x.role==="owner"?"user":"assistant",content:x.text.slice(0,500)}));
+  messages.push({role:"user",content:("คุณคือผู้ช่วยเจ้าของร้าน ไม่ใช่ลูกค้า ตอบจากข้อมูลจริงเท่านั้น ห้ามอ้างว่าทำรายการ POS แล้ว\nข้อมูล: "+context.slice(0,1800)+"\nคำถาม: "+q.slice(0,1200))});
+  const size=()=>new TextEncoder().encode(JSON.stringify({messages})).length;
+  while(size()>15000&&messages.length>1)messages.shift();
+  if(size()>15000||messages.some(m=>m.content.length>4000))throw new Error("ข้อมูลเกินขนาด Bridge");
+  return JSON.stringify({messages});
 }
 async function chadeeAITest(){
   try{
@@ -1278,16 +1303,13 @@ async function chadeeAISend(event){
   $("chadeeAiQuestion").value="";
   chadeeAIAppend("owner",q);
   chadeeAIStatus("กำลังถาม chadee-ai:latest ผ่าน Bridge...");
-  const history=chadeeAIHistory.slice(-6).map(x=>(x.role==="owner"?"เจ้าของร้าน: ":"AI: ")+x.text).join("\n");
-  const system="คุณคือ Chadee AI ผู้ช่วยเจ้าของร้านน้ำปั่นชาดี ตอบภาษาไทยสั้น ชัดเจน ห้ามอ้างว่าคุณแก้ไข ยืนยัน ยกเลิกหรือรับเงินออเดอร์แล้ว ทุกการทำรายการต้องทำใน POS โดยมนุษย์เท่านั้น";
-  const context=$("chadeeAiShareContext").checked?chadeeAIShopContext():"ไม่ได้ให้ข้อมูลออเดอร์หรือเมนูจาก POS";
-  const message=[system,context,history?"บทสนทนาก่อนหน้า:\n"+history:"","คำถามเจ้าของร้าน: "+q].filter(Boolean).join("\n\n");
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   try{
-    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({messages:[{role:"user",content:message}]}),signal:controller.signal});
+    const context=$("chadeeAiShareContext").checked?await chadeeAIShopContext(q):"ไม่ได้เปิดอ่านข้อมูล POS";
+    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:chadeeAIPayload(q,context),redirect:"error",signal:controller.signal});
     if(r.status===401||r.status===403)throw new Error("สิทธิ์ไม่ผ่าน ("+r.status+"): ตรวจ Supabase access token และ ALLOWED_USER_IDS; หาก Token หมดอายุ ให้ล็อกอินใหม่");
-    if(!r.ok)throw new Error("Bridge ตอบ HTTP "+r.status);
+    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error("Bridge ตอบ HTTP "+r.status+" "+(e.error||""));}
     const data=await r.json();
     const reply=chadeeAIReadReply(data);
     if(!reply)throw new Error("Bridge ส่งรูปแบบคำตอบที่ UI ยังไม่รู้จัก โปรดตรวจ response schema ของ /api/chat");
