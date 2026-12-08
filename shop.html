@@ -318,8 +318,9 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <!-- AI assistant is inside #app: only visible after the existing Supabase login succeeds -->
 <button id="chadeeAiLauncher" type="button" onclick="chadeeAIToggle()">🤖 คุยกับ Chadee AI</button>
 <section id="chadeeAiPanel" hidden aria-label="ผู้ช่วย Chadee AI หน้าร้าน">
-  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V4.1</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
+  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V5</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
   <div id="chadeeAiStatus" role="status">เชื่อมต่อผ่าน Bridge ในคอมร้าน</div>
+  <div style="padding:5px 10px;display:flex;gap:5px;flex-wrap:wrap;font-size:12px"><button type="button" onclick="chadeeV5Dashboard()">📊 Dashboard</button><button type="button" onclick="chadeeV5Monitor()">สถานะระบบ</button><button type="button" onclick="chadeeV5Voice()">🎙 ถามด้วยเสียง</button><label><input type="checkbox" id="chadeeV5Speak"> อ่านคำตอบ</label><button type="button" onclick="chadeeV5Reset()">ล้างบทสนทนา</button></div>
   <div id="chadeeAiLog" aria-live="polite"><div class="chadee-ai-bubble">สวัสดีครับ ผมคือ Chadee AI ผู้ช่วยหน้าร้าน ถามเรื่องเมนูหรือการทำงานของร้านได้เลยครับ (AI ไม่มีสิทธิ์แก้ไขหรือยืนยันออเดอร์)</div></div>
   <div style="padding:6px 12px;border-top:1px solid #ddd;font-size:12px"><label><input id="chadeeAiDemo" type="checkbox" onchange="chadeeAIMode()"> โหมดจำลองยอดขาย (ไม่บันทึกจริง)</label><div id="chadeeAiModeLabel" role="status">โหมดข้อมูลจริง</div><div style="display:flex;gap:5px;overflow-x:auto;margin-top:5px"><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขายวันนี้</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขายเมื่อวาน</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขาย 7 วัน</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขายเดือนนี้</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">เมนูขายดี 7 วัน</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">แนะนำโปรโมชัน 7 วัน</button></div></div>
   <details class="chadee-ai-config"><summary>⚙ ตั้งค่าการเชื่อมต่อ / ทดสอบ Bridge</summary>
@@ -1212,7 +1213,7 @@ async function testPrint(){
 const chadeeAIHistory = [];
 let chadeeAIBusy = false;
 function chadeeAIQuick(q){if(!chadeeAIBusy){$("chadeeAiQuestion").value=q;$("chadeeAiQuestion").focus();}}
-function chadeeAIMode(){chadeeAIHistory.length=0;$("chadeeAiLog").replaceChildren();const demo=$("chadeeAiDemo").checked;$("chadeeAiModeLabel").textContent=demo?"⚠ ข้อมูลจำลองเท่านั้น ไม่ใช่ยอดขายจริง":"โหมดข้อมูลจริง";chadeeAIAppend("assistant",demo?"เปิดโหมดจำลอง: ตัวอย่าง 7 วัน วันละ 300 บาท 8 แก้ว 3 บิล":"กลับสู่ข้อมูลจริงแล้ว");}
+function chadeeAIMode(){chadeeV5LastQuery="";if(window.speechSynthesis)window.speechSynthesis.cancel();chadeeAIHistory.length=0;$("chadeeAiLog").replaceChildren();const demo=$("chadeeAiDemo").checked;$("chadeeAiModeLabel").textContent=demo?"⚠ ข้อมูลจำลองเท่านั้น ไม่ใช่ยอดขายจริง":"โหมดข้อมูลจริง";chadeeAIAppend("assistant",demo?"เปิดโหมดจำลอง: ตัวอย่าง 7 วัน วันละ 300 บาท 8 แก้ว 3 บิล":"กลับสู่ข้อมูลจริงแล้ว");}
 function chadeeAIDemoRows(today,start,end){const rows=[];for(let i=0;i<7;i++){const d=new Date(today+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-i);const day=d.toISOString().slice(0,10);if(day<start||day>=end)continue;for(const [j,name,qty,total] of [[1,"ชาไทย",4,140],[2,"ชาเขียว",3,120],[3,"โกโก้",1,40]])rows.push({order_id:day+"-"+j,item_name:name,qty,line_total:total,pay_method:"cash"});}return rows;}
 
 function chadeeAIToggle(){
@@ -1244,7 +1245,7 @@ function chadeeAIReadReply(data){
   const x=data.reply??data.response??data.answer??data.text??data.message?.content??data.message??data.result?.reply??data.result?.response;
   return typeof x==="string"?x:"";
 }
-async function chadeeAIShopContext(q,demo=false){
+async function chadeeAIShopContext(q,demo=false,structured=false){
   const norm=x=>String(x||"").toLowerCase().replace(/\s+/g,"");
   const query=norm(q);
   const menu=MENU_ALL.filter(m=>m.active);
@@ -1261,7 +1262,8 @@ async function chadeeAIShopContext(q,demo=false){
     parts.push("ออเดอร์ค้างที่อ่านได้ "+rows.length+" รายการ: ใหม่ "+rows.filter(o=>o.status==="new").length+" กำลังทำ "+rows.filter(o=>o.status==="making").length+" (สูงสุด 1000 รายการ อาจถูกจำกัดโดยฐานข้อมูล)");
   }
   if(/ยอดขาย|ขาย|รายได้|กี่แก้ว|เงินสด|พร้อมเพย์|โปรโมชัน|โปรโมชั่น|แนวโน้ม/.test(q)){
-    const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const dateParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const today=["year","month","day"].map(k=>dateParts.find(p=>p.type===k).value).join("-");
     const shift=(day,n)=>{const d=new Date(day+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
     let start=today,end=shift(today,1);
     if(/วันนี้/.test(q)&&/เมื่อวาน/.test(q)&&/เทียบ/.test(q)){}
@@ -1287,7 +1289,8 @@ async function chadeeAIShopContext(q,demo=false){
       return {start,endExclusive:end,revenue,qty,bills:new Set(rows.map(x=>x.order_id).filter(x=>x!=null)).size,cash,other:revenue-cash,top:ranked.slice(0,5),low:ranked.slice(-5).reverse()};
     }
     const current=await readPeriod(start,end);
-    parts.push((demo?"ข้อมูลจำลอง ไม่ใช่ยอดขายจริง":"ยอดขายจริง sales_log")+" เวลาไทย (endExclusive คือวันสิ้นสุดที่ไม่นับ): "+JSON.stringify(current));
+    if(structured)return current;
+    parts.push((demo?"ข้อมูลจำลองมีเพียง 7 วันล่าสุด วันนอกช่วงไม่มีข้อมูลจำลอง ไม่ใช่ยอดขายจริง":"ยอดขายจริง sales_log")+" เวลาไทย (endExclusive คือวันสิ้นสุดที่ไม่นับ): "+JSON.stringify(current));
     if(/เปรียบเทียบ|เทียบ|แนวโน้ม/.test(q)){
       const days=Math.round((Date.parse(end)-Date.parse(start))/86400000);
       const previous=await readPeriod(shift(start,-days),start);
@@ -1297,7 +1300,7 @@ async function chadeeAIShopContext(q,demo=false){
   return (demo?"โหมดจำลองเท่านั้น ห้ามอ้างว่าเป็นข้อมูลจริง\n":"")+(parts.join("\n")||"ไม่มีข้อมูลเฉพาะคำถามนี้จาก POS");
 }
 function chadeeAIPayload(q,context){
-  const messages=chadeeAIHistory.slice(-4).map(x=>({role:x.role==="owner"?"user":"assistant",content:x.text.slice(0,500)}));
+  const messages=chadeeAIHistory.slice(-8).map(x=>({role:x.role==="owner"?"user":"assistant",content:x.text.slice(0,500)}));
   messages.push({role:"user",content:("คุณคือผู้ช่วยเจ้าของร้าน ไม่ใช่ลูกค้า ตอบจากข้อมูลที่ระบุเท่านั้น แยกข้อมูลจำลองจากข้อมูลจริง ห้ามอ้างว่าทำรายการ POS แล้ว\nข้อมูล: "+context+"\nคำถาม: "+q.slice(0,1200))});
   const size=()=>new TextEncoder().encode(JSON.stringify({messages})).length;
   while(size()>30000&&messages.length>1)messages.shift();
@@ -1330,7 +1333,7 @@ async function chadeeAISend(event){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),150000);
   try{
-    let context;try{context=demo||$("chadeeAiShareContext").checked?await chadeeAIShopContext(q,demo):"ไม่ได้เปิดอ่านข้อมูล POS";}catch(e){chadeeAIAppend("assistant","อ่านข้อมูลไม่สำเร็จ: "+e.message+" — ไม่สามารถสรุปยอดขายได้");chadeeAIStatus("อ่านข้อมูล POS ไม่สำเร็จ");return;}
+    let context;try{context=demo||$("chadeeAiShareContext").checked?await chadeeAIShopContext(chadeeV5ContextQuery(q),demo):"ไม่ได้เปิดอ่านข้อมูล POS";}catch(e){chadeeAIAppend("assistant","อ่านข้อมูลไม่สำเร็จ: "+e.message+" — ไม่สามารถสรุปยอดขายได้");chadeeAIStatus("อ่านข้อมูล POS ไม่สำเร็จ");return;}
     const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:chadeeAIPayload(q,context),redirect:"error",signal:controller.signal});
     if(r.status===401||r.status===403)throw new Error("สิทธิ์ไม่ผ่าน ("+r.status+"): ตรวจ Supabase access token และ ALLOWED_USER_IDS; หาก Token หมดอายุ ให้ล็อกอินใหม่");
     if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error("Bridge ตอบ HTTP "+r.status+" "+(e.error||""));}
@@ -1339,6 +1342,8 @@ async function chadeeAISend(event){
     if(!reply)throw new Error("Bridge ส่งรูปแบบคำตอบที่ UI ยังไม่รู้จัก โปรดตรวจ response schema ของ /api/chat");
     chadeeAIAppend("assistant",(demo?"[ข้อมูลจำลอง — ไม่ใช่ยอดขายจริง]\n":"")+reply);
     chadeeAIHistory.push({role:"owner",text:q},{role:"assistant",text:reply});
+    if(/ยอดขาย|ขาย|รายได้|กี่แก้ว|โปรโมชัน|โปรโมชั่น|แนวโน้ม/.test(q))chadeeV5LastQuery=q;
+    if($("chadeeV5Speak").checked&&window.speechSynthesis){const utter=new SpeechSynthesisUtterance((demo?"ข้อมูลจำลอง ไม่ใช่ยอดขายจริง ":"")+reply.replace(/\*/g,""));utter.lang="th-TH";window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);}
     if(chadeeAIHistory.length>12)chadeeAIHistory.splice(0,chadeeAIHistory.length-12);
     chadeeAIStatus("เชื่อมต่อและยืนยันตัวตนผ่าน ✓ · AI อ่านอย่างเดียว");
   }catch(e){
@@ -1347,6 +1352,14 @@ async function chadeeAISend(event){
     chadeeAIStatus("เชื่อมต่อไม่สำเร็จ — "+reason);
   }finally{clearTimeout(timeout);chadeeAIBusy=false;$("chadeeAiSendBtn").disabled=false;$("chadeeAiDemo").disabled=false;}
 }
+
+let chadeeV5LastQuery="";
+function chadeeV5ContextQuery(q){return chadeeV5LastQuery && /^(แล้ว|และ|เท่าไหร่|กี่|ขอรายละเอียด|สรุปต่อ)/.test(q) && !/วันนี้|เมื่อวาน|เดือน|สัปดาห์|[0-9]+ วัน/.test(q)?chadeeV5LastQuery+" "+q:q;}
+function chadeeV5Reset(){if(chadeeAIBusy)return;chadeeV5LastQuery="";chadeeAIHistory.length=0;$("chadeeAiLog").replaceChildren();if(window.speechSynthesis)window.speechSynthesis.cancel();chadeeAIAppend("assistant","ล้างบทสนทนาแล้ว");}
+function chadeeV5Voice(){if(chadeeAIBusy)return;const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){chadeeAIStatus("เบราว์เซอร์ไม่รองรับเสียง ใช้การพิมพ์แทน");return;}try{const r=new R();r.lang="th-TH";r.interimResults=false;r.onresult=e=>{$("chadeeAiQuestion").value=e.results[0][0].transcript;chadeeAIStatus("ตรวจข้อความก่อนกดส่ง");};r.onerror=()=>chadeeAIStatus("รับเสียงไม่สำเร็จ ตรวจสิทธิ์ไมโครโฟน");r.start();}catch(e){chadeeAIStatus("เปิดไมโครโฟนไม่ได้");}}
+async function chadeeV5Dashboard(){if(chadeeAIBusy)return;if(!token){chadeeAIStatus("กรุณาเข้าสู่ระบบ");return;}const demo=$("chadeeAiDemo").checked;if(!demo&&!$("chadeeAiShareContext").checked){chadeeAIStatus("เปิดสิทธิ์อ่านข้อมูล POS ก่อน");return;}chadeeAIBusy=true;$("chadeeAiDemo").disabled=true;$("chadeeAiSendBtn").disabled=true;try{const data=[];for(const q of ["ยอดขายวันนี้","ยอดขาย 7 วัน","ยอดขายเดือนนี้"])data.push(await chadeeAIShopContext(q,demo,true));const box=document.createElement("div");box.className="chadee-ai-bubble";const add=(t)=>{const d=document.createElement("div");d.textContent=t;box.append(d);};add(demo?"Dashboard • ข้อมูลจำลอง 7 วันเท่านั้น":"Dashboard • ข้อมูลจริงที่อ่านได้");const fmt=n=>n.toLocaleString("th-TH",{maximumFractionDigits:2});for(let i=0;i<data.length;i++){const d=data[i];add(["วันนี้","7 วัน","เดือนนี้"][i]+" ("+d.start+" ถึงก่อน "+d.endExclusive+")");add(fmt(d.revenue)+" บาท | "+fmt(d.qty)+" แก้ว | "+d.bills+" บิล");}add("เมนูขายดี 7 วัน (จำนวนแก้ว)");for(const m of data[1].top){add(m.name+" — "+fmt(m.qty)+" แก้ว");const bar=document.createElement("div");bar.style.cssText="height:8px;background:#27834c;border-radius:4px;margin:3px 0 8px;width:"+Math.max(0,Math.min(100,m.qty/Math.max(1,data[1].top[0].qty)*100))+"%";box.append(bar);}if(!data[1].top.length)add("ไม่มีรายการขายที่อ่านได้");$("chadeeAiLog").append(box);box.scrollIntoView({block:"nearest"});}catch(e){chadeeAIAppend("assistant","Dashboard อ่านข้อมูลไม่สำเร็จ: "+e.message);}finally{chadeeAIBusy=false;$("chadeeAiDemo").disabled=false;$("chadeeAiSendBtn").disabled=false;}}
+async function chadeeV5Monitor(){if(!token){chadeeAIStatus("กรุณาเข้าสู่ระบบ");return;}try{const u=chadeeAIEndpoint();u.pathname="/api/status";const r=await fetch(u,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error("HTTP "+r.status);const d=await r.json();chadeeAIAppend("assistant","Bridge: V"+d.version+" ✓\nOllama: "+(d.ollama?"เชื่อมต่อได้":"ไม่พร้อม")+"\nโมเดล: "+(d.modelReady?"พบโมเดล":"ไม่พบหรือยังตรวจไม่ได้")+"\nSupabase Auth: ผ่าน\nอ่าน sales_log: "+(d.database?"ผ่าน":"ไม่ผ่าน"));}catch(e){chadeeAIStatus("ตรวจระบบไม่สำเร็จ: "+e.message);}}
+
 // ===== End Chadee AI Bridge UI =====
 
 </script>
