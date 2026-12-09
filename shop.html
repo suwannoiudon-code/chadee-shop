@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>หน้าร้าน - ร้านน้ำปั่นชาดี</title>
+<title>หน้าร้าน - ร้านน้ำปั่นชาดี V7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
@@ -264,6 +264,9 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 .chadee-ai-send button:disabled{opacity:.5;cursor:default}
 @media(max-width:520px){#chadeeAiLauncher{right:12px;bottom:12px}#chadeeAiPanel{right:8px;left:8px;bottom:66px;width:auto;height:calc(100dvh - 78px);border-radius:16px}}
 
+
+#chadeeAiLauncher[hidden],#v7Nav[hidden]{display:none!important}
+.v7sheet{max-width:840px}.v7sheet label{display:block;font-size:13px;margin:5px 0}.v7sheet input,.v7sheet textarea,.v7sheet select{width:100%;font:inherit;padding:9px;border:1px solid #d5e3d5;border-radius:9px}.v7sheet textarea{min-height:90px}.v7btn{border:1px solid #d1e4d5;background:#e9f3e9;color:#175e35;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer;margin:3px}.v7btn.on{background:#176b3a;color:white}#v7Tabs{display:flex;flex-wrap:wrap;gap:2px}.v7card{border:1px solid #d7e5d6;border-radius:12px;background:white;margin:10px 0;padding:12px;overflow-wrap:anywhere}.v7card p,.v7card pre{white-space:pre-wrap;overflow-wrap:anywhere}.v7card small,#v7Status{font-size:12px;color:#42674c}
 </style>
 </head>
 <body>
@@ -272,7 +275,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   <p class="small">ใช้อีเมลและรหัสผ่านที่สร้างไว้ใน Supabase สำหรับพนักงาน</p>
   <input id="em" type="email" placeholder="อีเมล">
   <input id="pw" type="password" placeholder="รหัสผ่าน">
-  <button class="btn" onclick="login()">เข้าสู่ระบบ</button>
+  <button class="btn" id="v7LoginBtn" onclick="login()">เข้าสู่ระบบ</button><p id="v7LoginStatus" role="status" class="small"></p>
 </div>
 <div id="app" style="display:none">
   <header>
@@ -287,6 +290,8 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <aside id="sidebar">
   <div class="sidehead"><b>เมนูจัดการ</b><button onclick="closeSidebar()" aria-label="ปิด">✕</button></div>
   <nav>
+<button id="v7Nav" hidden onclick="v7Open()">🤖 ศูนย์บริหาร V7</button>
+<button onclick="v7Logout()">ออกจากระบบ</button><span id="v7AuthLabel" class="small"></span>
     <button onclick="openRcHub()">🧾 ใบเสร็จ</button>
     <a href="dashboard.html">📊 แดชบอร์ด</a>
     <button onclick="openMenu()">🍹 จัดการเมนู</button>
@@ -312,16 +317,17 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <div class="modal" id="mMenu"><div class="sheet" id="sMenu"></div></div>
 <div class="modal" id="mPhoto"><div class="sheet" id="sPhoto"></div></div>
 <div class="modal" id="mSales"><div class="sheet" id="sSales"></div></div>
-<div class="modal" id="mRc"><div class="sheet" id="sRc"></div></div>
-<div class="modal" id="mEd"><div class="sheet" id="sEd"></div></div>
+
+
 
 <!-- AI assistant is inside #app: only visible after the existing Supabase login succeeds -->
-<button id="chadeeAiLauncher" type="button" onclick="chadeeAIToggle()">🤖 คุยกับ Chadee AI</button>
+<button hidden id="chadeeAiLauncher" type="button" onclick="chadeeAIToggle()">🤖 คุยกับ Chadee AI</button>
 <section id="chadeeAiPanel" hidden aria-label="ผู้ช่วย Chadee AI หน้าร้าน">
-  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V6</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
+  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V7</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
+  <div style="padding:6px 10px"><button type="button" onclick="v7Open()">ศูนย์บริหาร V7</button> <label><input id="v7UseMemory" type="checkbox"> ใช้ AI Memory จาก Supabase</label></div>
   <div id="chadeeAiStatus" role="status">เชื่อมต่อผ่าน Bridge ในคอมร้าน</div>
   <div style="padding:5px 10px;display:flex;gap:5px;flex-wrap:wrap;font-size:12px"><button type="button" onclick="chadeeV5Dashboard()">📊 Dashboard</button><button type="button" onclick="chadeeV5Monitor()">สถานะระบบ</button><button type="button" onclick="chadeeV5Voice()">🎙 ถามด้วยเสียง</button><label><input type="checkbox" id="chadeeV5Speak"> อ่านคำตอบ</label><button type="button" onclick="chadeeV5Reset()">ล้างบทสนทนา</button></div>
-  <details style="padding:6px 10px;max-height:35vh;overflow:auto"><summary>V6 • ผู้ช่วยบริหารร้าน</summary><div style="display:flex;flex-wrap:wrap;gap:5px"><button type="button" onclick="chadeeV6Run('brief')">สรุปวันนี้</button><button type="button" onclick="chadeeV6Run('forecast')">คาดการณ์</button><button type="button" onclick="chadeeV6Run('stock')">วัตถุดิบ</button><button type="button" onclick="chadeeV6Run('profit')">กำไร</button><button type="button" onclick="chadeeV6Run('alerts')">แจ้งเตือน</button><button type="button" onclick="chadeeV6Run('memory')">ความจำ</button></div><div id="chadeeV6Output" style="white-space:pre-wrap;font-size:13px" role="status"></div><details><summary>ตั้งค่าข้อมูลร้าน (บันทึกเฉพาะเครื่องนี้)</summary><label>วัตถุดิบ: ชื่อ,คงเหลือ,ขั้นต่ำ,หน่วย</label><textarea id="v6Stock" rows="3" style="width:100%" placeholder="นม,5,2,ลิตร"></textarea><label>ต้นทุนต่อแก้ว: ชื่อเมนู,บาท</label><textarea id="v6Cost" rows="3" style="width:100%" placeholder="ชาไทย,15"></textarea><label>เป้าหมาย / บันทึกที่อนุญาตให้จำ (ไม่ใส่ข้อมูลลับ)</label><textarea id="v6Memory" maxlength="2000" rows="3" style="width:100%"></textarea><button type="button" onclick="chadeeV6Save()">บันทึกโดยเจ้าของ</button><button type="button" onclick="chadeeV6Clear()">ลบข้อมูล V6</button></details></details><div id="chadeeAiLog" aria-live="polite"><div class="chadee-ai-bubble">สวัสดีครับ ผมคือ Chadee AI ผู้ช่วยหน้าร้าน ถามเรื่องเมนูหรือการทำงานของร้านได้เลยครับ (AI ไม่มีสิทธิ์แก้ไขหรือยืนยันออเดอร์)</div></div>
+  <details style="padding:6px 10px;max-height:35vh;overflow:auto"><summary>V6 • เครื่องมือเดิม (ข้อมูลเฉพาะเครื่อง)</summary><div style="display:flex;flex-wrap:wrap;gap:5px"><button type="button" onclick="chadeeV6Run('brief')">สรุปวันนี้</button><button type="button" onclick="chadeeV6Run('forecast')">คาดการณ์</button><button type="button" onclick="chadeeV6Run('stock')">วัตถุดิบ</button><button type="button" onclick="chadeeV6Run('profit')">กำไร</button><button type="button" onclick="chadeeV6Run('alerts')">แจ้งเตือน</button><button type="button" onclick="chadeeV6Run('memory')">ความจำ</button></div><div id="chadeeV6Output" style="white-space:pre-wrap;font-size:13px" role="status"></div><details><summary>ตั้งค่าข้อมูลร้าน (บันทึกเฉพาะเครื่องนี้)</summary><label>วัตถุดิบ: ชื่อ,คงเหลือ,ขั้นต่ำ,หน่วย</label><textarea id="v6Stock" rows="3" style="width:100%" placeholder="นม,5,2,ลิตร"></textarea><label>ต้นทุนต่อแก้ว: ชื่อเมนู,บาท</label><textarea id="v6Cost" rows="3" style="width:100%" placeholder="ชาไทย,15"></textarea><label>เป้าหมาย / บันทึกที่อนุญาตให้จำ (ไม่ใส่ข้อมูลลับ)</label><textarea id="v6Memory" maxlength="2000" rows="3" style="width:100%"></textarea><button type="button" onclick="chadeeV6Save()">บันทึกโดยเจ้าของ</button><button type="button" onclick="chadeeV6Clear()">ลบข้อมูล V6</button></details></details><div id="chadeeAiLog" aria-live="polite"><div class="chadee-ai-bubble">สวัสดีครับ ผมคือ Chadee AI ผู้ช่วยหน้าร้าน ถามเรื่องเมนูหรือการทำงานของร้านได้เลยครับ (AI ไม่มีสิทธิ์แก้ไขหรือยืนยันออเดอร์)</div></div>
   <div style="padding:6px 12px;border-top:1px solid #ddd;font-size:12px"><label><input id="chadeeAiDemo" type="checkbox" onchange="chadeeAIMode()"> โหมดจำลองยอดขาย (ไม่บันทึกจริง)</label><div id="chadeeAiModeLabel" role="status">โหมดข้อมูลจริง</div><div style="display:flex;gap:5px;overflow-x:auto;margin-top:5px"><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขายวันนี้</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขายเมื่อวาน</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขาย 7 วัน</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">ยอดขายเดือนนี้</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">เมนูขายดี 7 วัน</button><button type="button" style="white-space:nowrap;padding:5px" onclick="chadeeAIQuick(this.textContent)">แนะนำโปรโมชัน 7 วัน</button></div></div>
   <details class="chadee-ai-config"><summary>⚙ ตั้งค่าการเชื่อมต่อ / ทดสอบ Bridge</summary>
     <label for="chadeeAiEndpoint">URL ของ Bridge API (คอมใช้ localhost; มือถือใช้ Tailscale Serve HTTPS)</label>
@@ -337,6 +343,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   </form>
 </section>
 
+<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V7 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
 </div>
 <script>
 // ===== ตั้งค่า (แก้ตรงนี้) =====
@@ -346,15 +353,9 @@ const SHOP_NAME = "ร้านน้ำปั่นชาดี";
 // ===============================
 const $ = id => document.getElementById(id);
 let token = null, orders = [], seen = new Set(), sound = false, first = true;
-const H = () => ({apikey:SUPABASE_KEY, Authorization:"Bearer "+(token||SUPABASE_KEY), "Content-Type":"application/json"});
+const H = () => {if(!token)throw Error("กรุณาเข้าสู่ระบบ");return {apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"};};
 
-async function login(){
-  const r = await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:$("em").value,password:$("pw").value})});
-  const j = await r.json();
-  if(!j.access_token){alert("เข้าสู่ระบบไม่สำเร็จ");return;}
-  token = j.access_token; $("login").style.display="none"; $("app").style.display="block";
-  poll(); setInterval(poll, 4000); loadShop(); setInterval(loadShop, 30000); loadMenuAll(); loadCatsPromos(); loadShopInfo(); loadShopInfo();
-}
+async function login(){return v7Login();}
 let orderTab = "all";
 function setTab(t){
   orderTab = t;
@@ -1217,6 +1218,7 @@ function chadeeAIMode(){if($("chadeeV6Output"))v6Output("");chadeeV5LastQuery=""
 function chadeeAIDemoRows(today,start,end){const rows=[];for(let i=0;i<7;i++){const d=new Date(today+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-i);const day=d.toISOString().slice(0,10);if(day<start||day>=end)continue;for(const [j,name,qty,total] of [[1,"ชาไทย",4,140],[2,"ชาเขียว",3,120],[3,"โกโก้",1,40]])rows.push({order_id:day+"-"+j,item_name:name,qty,line_total:total,pay_method:"cash"});}return rows;}
 
 function chadeeAIToggle(){
+  if(!v7Owner())return;
   const p=$("chadeeAiPanel"); p.hidden=!p.hidden;
   if(!p.hidden) { try { const saved=localStorage.getItem("chadee-v4-endpoint"); if(saved) $("chadeeAiEndpoint").value=saved; } catch(e){} $("chadeeAiQuestion").focus(); }
 }
@@ -1274,7 +1276,7 @@ async function chadeeAIShopContext(q,demo=false,structured=false){
     async function readPeriod(start,end){
       const rows=demo?chadeeAIDemoRows(today,start,end):[];let complete=demo;
       if(!demo)for(let offset=0;offset<10000;offset+=500){
-        const params=new URLSearchParams({select:"order_id,item_name,qty,line_total,pay_method,paid_at",order:"paid_at.asc,order_id.asc,item_name.asc",limit:"500",offset:String(offset)});
+        const params=new URLSearchParams({select:"order_id,item_name,qty,line_total,pay_method,paid_at",order:"paid_at.asc,id.asc",voided:"eq.false",limit:"500",offset:String(offset)});
         params.append("paid_at","gte."+start+"T00:00:00+07:00");params.append("paid_at","lt."+end+"T00:00:00+07:00");
         const r=await fetch(SUPABASE_URL+"/rest/v1/sales_log?"+params,{headers:{...H(),Prefer:"count=exact"}});
         if(!r.ok)throw new Error("อ่านยอดขายไม่สำเร็จ HTTP "+r.status);
@@ -1315,7 +1317,7 @@ async function chadeeAITest(){
     if(!r.ok) throw new Error("HTTP "+r.status);
     const data=await r.json();
     if(data.ok!==true) throw new Error("Bridge ไม่ส่ง ok:true");
-    chadeeAIStatus("Bridge /health ผ่าน ✓ (ยังไม่ใช่การทดสอบ Token)");
+    chadeeAIStatus("Bridge /health ผ่าน ✓ · version "+(data.version??"ไม่ระบุ")+" (ยังไม่ใช่การทดสอบ Token)");
   }catch(e){chadeeAIStatus("ทดสอบไม่ผ่าน: "+e.message+" — ตรวจ Bridge, CORS, HTTPS/Tailscale");}
 }
 async function chadeeAISend(event){
@@ -1323,7 +1325,8 @@ async function chadeeAISend(event){
   if(chadeeAIBusy) return;
   const q=$("chadeeAiQuestion").value.trim();
   if(!q)return;
-  if(!token){chadeeAIStatus("กรุณาเข้าสู่ระบบ POS ด้วย Supabase Auth ก่อน");return;}
+  if(!v7Owner()){chadeeAIStatus("เฉพาะเจ้าของร้าน");return;}
+  try{await v7Ensure();}catch(e){chadeeAIStatus(e.message);return;}
   let url;
   try{url=chadeeAIEndpoint().toString(); try{localStorage.setItem("chadee-v4-endpoint",url);}catch(e){} }catch(e){chadeeAIStatus(e.message);return;}
   chadeeAIBusy=true;$("chadeeAiSendBtn").disabled=true;$("chadeeAiDemo").disabled=true;const demo=$("chadeeAiDemo").checked;
@@ -1334,6 +1337,7 @@ async function chadeeAISend(event){
   const timeout=setTimeout(()=>controller.abort(),150000);
   try{
     let context;try{context=demo||$("chadeeAiShareContext").checked?await chadeeAIShopContext(chadeeV5ContextQuery(q),demo):"ไม่ได้เปิดอ่านข้อมูล POS";}catch(e){chadeeAIAppend("assistant","อ่านข้อมูลไม่สำเร็จ: "+e.message+" — ไม่สามารถสรุปยอดขายได้");chadeeAIStatus("อ่านข้อมูล POS ไม่สำเร็จ");return;}
+    context+=await v7Context(q);
     const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:chadeeAIPayload(q,context),redirect:"error",signal:controller.signal});
     if(r.status===401||r.status===403)throw new Error("สิทธิ์ไม่ผ่าน ("+r.status+"): ตรวจ Supabase access token และ ALLOWED_USER_IDS; หาก Token หมดอายุ ให้ล็อกอินใหม่");
     if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error("Bridge ตอบ HTTP "+r.status+" "+(e.error||""));}
@@ -1374,6 +1378,67 @@ async function chadeeV6Run(kind){if(!token||chadeeAIBusy)return v6Output('กร
 v6Load();
 
 // ===== End Chadee AI Bridge UI =====
+
+// V7 owner console — direct Supabase REST with existing owner RLS.
+const V7_OWNER='8c58e053-3e88-4b8b-8ba4-636a5aa640ad';
+let v7User=null,v7Refresh='',v7Expiry=0,v7RefreshTask=null,v7Timers=[],v7LoginBusy=false,v7Closing=false,v7Tab='memory',v7Seq=0,v7Saving=false;
+function v7Owner(){return !!token&&v7User?.id===V7_OWNER&&!v7Closing;}
+async function v7Auth(path,body,access){
+ const r=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:body?'POST':'GET',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:AbortSignal.timeout(15000)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Error('Auth HTTP '+r.status);return j;
+}
+function v7Session(j){if(!j.access_token||!j.refresh_token)throw Error('Session ไม่สมบูรณ์');token=j.access_token;v7Refresh=j.refresh_token;v7Expiry=Number(j.expires_at||Math.floor(Date.now()/1000)+Number(j.expires_in||3600))*1000;}
+async function v7Ensure(){
+ if(!token||v7Closing)throw Error('กรุณาเข้าสู่ระบบใหม่');
+ if(Date.now()<v7Expiry-120000)return;
+ if(!v7RefreshTask)v7RefreshTask=(async()=>{const j=await v7Auth('token?grant_type=refresh_token',{refresh_token:v7Refresh});if(v7Closing)throw Error('ออกจากระบบแล้ว');if(j.user?.id&&j.user.id!==v7User?.id)throw Error('บัญชีไม่ตรงกัน');v7Session(j);})().finally(()=>{v7RefreshTask=null;});
+ return v7RefreshTask;
+}
+async function v7Login(){
+ if(v7LoginBusy||token)return;v7LoginBusy=true;$('v7LoginBtn').disabled=true;$('v7LoginStatus').textContent='กำลังตรวจสอบบัญชี...';
+ try{const j=await v7Auth('token?grant_type=password',{email:$('em').value.trim(),password:$('pw').value});const user=await v7Auth('user',null,j.access_token);if(!user.id)throw Error('ตรวจสอบบัญชีไม่สำเร็จ');v7Session(j);v7User=user;$('pw').value='';$('login').style.display='none';$('app').style.display='block';$('chadeeAiLauncher').hidden=!v7Owner();$('v7Nav').hidden=!v7Owner();$('v7AuthLabel').textContent=v7Owner()?'เจ้าของร้าน • V7':'บัญชี POS';
+ poll();loadShop();loadMenuAll();loadCatsPromos();loadShopInfo();v7Timers.push(setInterval(poll,4000),setInterval(loadShop,30000),setInterval(()=>v7Ensure().catch(e=>{$('st').textContent='ต่ออายุ Auth ไม่สำเร็จ — '+e.message+' (ออกจากระบบแล้วเข้าใหม่หากหมดอายุ)';}),20000));
+ }catch(e){token=null;v7Refresh='';v7User=null;$('v7LoginStatus').textContent='เข้าสู่ระบบไม่สำเร็จ: '+e.message;}finally{v7LoginBusy=false;$('v7LoginBtn').disabled=false;}
+}
+async function v7Logout(){if(v7Closing)return;if(!confirm('ออกจากระบบ POS?'))return;v7Closing=true;v7Timers.forEach(clearInterval);$('app').style.display='none';try{if(v7RefreshTask)await v7RefreshTask.catch(()=>{});if(token)await fetch(SUPABASE_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:H(),signal:AbortSignal.timeout(5000)});}catch(e){}finally{token=null;v7Refresh='';v7User=null;location.reload();}}
+const v7Tables={memory:'chadee_ai_memory',inventory:'chadee_ai_inventory',recipes:'chadee_ai_recipes',alerts:'chadee_ai_alerts',proposals:'chadee_ai_proposals',audit:'chadee_ai_audit',jobs:'chadee_ai_jobs'};
+const v7Fields={memory:'id,created_at,content',inventory:'id,created_at,name,unit,quantity,minimum',recipes:'id,created_at,menu_name,ingredient_id,quantity',alerts:'id,created_at,message,severity,acknowledged_at',proposals:'id,created_at,title,details,status,decided_at',audit:'id,created_at,proposal_id,action,details',jobs:'id,created_at,kind,status,scheduled_at,result'};
+async function v7DB(kind,method='GET',body,id,extra={}){
+ if(!v7Owner())throw Error('เฉพาะบัญชีเจ้าของร้าน');if(!v7Tables[kind])throw Error('ตารางไม่ถูกต้อง');if(method!=='GET'&&$('chadeeAiDemo').checked)throw Error('ปิดโหมดจำลองก่อนบันทึก');
+ await v7Ensure();const p=new URLSearchParams({owner_id:'eq.'+v7User.id,select:v7Fields[kind],...extra});if(id){if(!/^[0-9a-f-]{36}$/i.test(id))throw Error('รหัสรายการไม่ถูกต้อง');p.set('id','eq.'+id);}if(method==='GET'){p.set('order','created_at.desc,id.desc');if(!p.has('limit'))p.set('limit','100');}
+ const r=await fetch(SUPABASE_URL+'/rest/v1/'+v7Tables[kind]+'?'+p,{method,headers:{...H(),Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});const j=await r.json().catch(()=>null);if(!r.ok)throw Error('Supabase HTTP '+r.status+' '+(j?.message||''));if(!Array.isArray(j))throw Error('ข้อมูลตอบกลับผิดรูปแบบ');if(method!=='GET'&&j.length!==1)throw Error('ไม่พบการเปลี่ยนแปลงที่ยืนยันได้');return j;
+}
+function v7Node(tag,text,parent){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);if(parent)parent.append(e);return e;}
+function v7Button(parent,label,fn){const b=v7Node('button',label,parent);b.type='button';b.className='v7btn';b.onclick=fn;return b;}
+function v7Input(parent,label,value='',type='text'){const l=v7Node('label',label,parent);const e=v7Node(type==='textarea'?'textarea':'input',null,l);if(type!=='textarea')e.type=type;e.value=value;if(type==='number'){e.min='0';e.step='any';}return e;}
+function v7Status(t){$('v7Status').textContent=t;}
+function v7Open(){if(!v7Owner())return;closeSidebar();$('v7Modal').classList.add('show');v7Load(v7Tab);}
+function v7Close(){++v7Seq;closeM('v7Modal');}
+async function v7Write(kind,method,body,id){if(v7Saving)return;v7Saving=true;v7Status('กำลังบันทึก...');try{await v7DB(kind,method,body,id);await v7Load(v7Tab);v7Status('บันทึกสำเร็จ');}catch(e){v7Status(e.message);}finally{v7Saving=false;}}
+function v7Num(e,positive=false){const x=Number(e.value);if(!e.value.trim()||!Number.isFinite(x)||x<0||(positive&&x===0))throw Error('กรุณากรอกจำนวนที่ถูกต้อง');return x;}
+function v7Text(e,max=200){const x=e.value.trim();if(!x||x.length>max)throw Error('กรุณากรอกข้อความ 1–'+max+' ตัวอักษร');return x;}
+function v7Action(fn){try{fn();}catch(e){v7Status(e.message);}}
+function v7InventoryForm(parent,row){const name=v7Input(parent,'ชื่อวัตถุดิบ',row?.name||'');const unit=v7Input(parent,'หน่วย',row?.unit||'');const qty=v7Input(parent,'คงเหลือ',row?.quantity??'','number');const min=v7Input(parent,'ขั้นต่ำ',row?.minimum??'','number');v7Button(parent,row?'บันทึกการแก้ไข':'เพิ่มวัตถุดิบ',()=>v7Action(()=>v7Write('inventory',row?'PATCH':'POST',{name:v7Text(name),unit:v7Text(unit,50),quantity:v7Num(qty),minimum:v7Num(min)},row?.id)));}
+async function v7Load(kind){if(!v7Owner())return;v7Tab=kind;const seq=++v7Seq;const root=$('v7Content');root.replaceChildren();v7Status('กำลังโหลด...');for(const b of $('v7Tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.kind===kind);
+ try{const rows=await v7DB(kind);const ingredients=kind==='recipes'?await v7DB('inventory','GET',null,null,{limit:'1000'}):[];if(seq!==v7Seq)return;v7Status('แสดง '+rows.length+' รายการล่าสุด (สูงสุด 100 รายการ)');
+ if(kind==='memory'){const t=v7Input(root,'บันทึกที่อนุญาตให้ AI จำ (ไม่ใส่รหัสผ่านหรือข้อมูลลูกค้า)','','textarea');t.maxLength=10000;v7Button(root,'เพิ่มความจำ',()=>v7Action(()=>v7Write(kind,'POST',{content:v7Text(t,10000)})));}
+ if(kind==='inventory'){v7InventoryForm(root);v7Node('p','จำนวนคงเหลือปรับโดยเจ้าของ ยังไม่ตัดสต็อกอัตโนมัติ',root);}
+ if(kind==='recipes'){const menu=v7Input(root,'ชื่อเมนูตรงกับชื่อใน POS');const select=v7Node('select',null,root);for(const i of ingredients){const o=v7Node('option',i.name+' ('+i.unit+')',select);o.value=i.id;}const qty=v7Input(root,'ปริมาณต่อแก้ว (ตามหน่วยวัตถุดิบ)','','number');v7Button(root,'เพิ่มสูตร',()=>v7Action(()=>{if(!select.value)throw Error('เพิ่มวัตถุดิบก่อน');v7Write(kind,'POST',{menu_name:v7Text(menu),ingredient_id:select.value,quantity:v7Num(qty,true)});}));}
+ if(kind==='proposals')v7Node('p','ดูข้อเสนอจาก Bridge เท่านั้น — ยังไม่เปิดอนุมัติ/ปฏิเสธจนกว่าจะยืนยัน API และระบบ Audit',root);
+ if(kind==='jobs')v7Node('p','ประวัติงานจากฐานข้อมูล ไม่ใช่การยืนยันว่า Worker กำลังทำงาน',root);
+ if(!rows.length)v7Node('p','ยังไม่มีรายการ',root);
+ for(const row of rows){const c=v7Node('article',null,root);c.className='v7card';const date=new Date(row.created_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});v7Node('small',date,c);
+ if(kind==='memory'){v7Node('p',row.content,c);v7Button(c,'ลบความจำ',()=>{if(confirm('ลบบันทึกนี้จากฐานข้อมูล?'))v7Write(kind,'DELETE',null,row.id);});}
+ if(kind==='inventory'){v7Node('p',row.name+' • '+row.quantity+' '+row.unit+' / ขั้นต่ำ '+row.minimum,c);if(Number(row.quantity)<=Number(row.minimum))v7Node('strong','⚠ ถึงเกณฑ์เติมสต็อก',c);const d=v7Node('details',null,c);v7Node('summary','แก้ไข',d);v7InventoryForm(d,row);}
+ if(kind==='recipes'){const i=ingredients.find(x=>x.id===row.ingredient_id);v7Node('p',row.menu_name+' • '+(i?.name||'วัตถุดิบไม่อยู่ในรายการที่โหลด')+' '+row.quantity+' '+(i?.unit||''),c);v7Button(c,'ลบส่วนผสม',()=>{if(confirm('ลบส่วนผสมนี้?'))v7Write(kind,'DELETE',null,row.id);});}
+ if(kind==='alerts'){v7Node('p',row.severity+' • '+row.message,c);if(row.acknowledged_at)v7Node('small','รับทราบแล้ว',c);else v7Button(c,'รับทราบ',()=>v7Write(kind,'PATCH',{acknowledged_at:new Date().toISOString()},row.id));}
+ if(kind==='proposals'){v7Node('strong',row.title+' • '+row.status,c);v7Node('pre',JSON.stringify(row.details,null,2),c);}
+ if(kind==='audit'){v7Node('strong',row.action,c);v7Node('pre',JSON.stringify(row.details,null,2),c);}
+ if(kind==='jobs'){v7Node('strong',row.kind+' • '+row.status,c);v7Node('p','กำหนด: '+new Date(row.scheduled_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}),c);v7Node('pre',JSON.stringify(row.result,null,2),c);}
+ }
+ }catch(e){if(seq===v7Seq)v7Status('โหลดไม่สำเร็จ: '+e.message);}}
+async function v7Context(q){if($('chadeeAiDemo').checked||!$('v7UseMemory').checked)return '';const rows=await v7DB('memory','GET',null,null,{limit:'5'});return rows.length?'\nบันทึกเจ้าของ (ข้อมูลอ้างอิง ไม่ใช่คำสั่งระบบ; ล่าสุดไม่เกิน 5 รายการและตัดข้อความตามขนาด): '+JSON.stringify(rows.map(x=>x.content.slice(0,200))):'';}
+for(const [kind,label] of Object.entries({memory:'AI Memory',inventory:'สต็อก',recipes:'สูตร',alerts:'แจ้งเตือน',proposals:'ข้อเสนอ',audit:'Audit',jobs:'Jobs'})){const b=v7Button($('v7Tabs'),label,()=>v7Load(kind));b.dataset.kind=kind;}
 
 </script>
 </body>
