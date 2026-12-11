@@ -323,7 +323,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <!-- AI assistant is inside #app: only visible after the existing Supabase login succeeds -->
 <button hidden id="chadeeAiLauncher" type="button" onclick="chadeeAIToggle()">🤖 คุยกับ Chadee AI</button>
 <section id="chadeeAiPanel" hidden aria-label="ผู้ช่วย Chadee AI หน้าร้าน">
-  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V7</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
+  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V8.4</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
   <div style="padding:6px 10px"><button type="button" onclick="v7Open()">ศูนย์บริหาร V7</button> <label><input id="v7UseMemory" type="checkbox"> ใช้ AI Memory จาก Supabase</label></div>
   <div id="chadeeAiStatus" role="status">เชื่อมต่อผ่าน Bridge ในคอมร้าน</div>
   <div style="padding:5px 10px;display:flex;gap:5px;flex-wrap:wrap;font-size:12px"><button type="button" onclick="chadeeV5Dashboard()">📊 Dashboard</button><button type="button" onclick="chadeeV5Monitor()">สถานะระบบ</button><button type="button" onclick="chadeeV5Voice()">🎙 ถามด้วยเสียง</button><label><input type="checkbox" id="chadeeV5Speak"> อ่านคำตอบ</label><button type="button" onclick="chadeeV5Reset()">ล้างบทสนทนา</button></div>
@@ -343,7 +343,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   </form>
 </section>
 
-<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V7 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
+<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V8.4 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
 </div>
 <script>
 // ===== ตั้งค่า (แก้ตรงนี้) =====
@@ -1420,7 +1420,7 @@ function v7Text(e,max=200){const x=e.value.trim();if(!x||x.length>max)throw Erro
 function v7Action(fn){try{fn();}catch(e){v7Status(e.message);}}
 function v7InventoryForm(parent,row){const name=v7Input(parent,'ชื่อวัตถุดิบ',row?.name||'');const unit=v7Input(parent,'หน่วย',row?.unit||'');const qty=v7Input(parent,'คงเหลือ',row?.quantity??'','number');const min=v7Input(parent,'ขั้นต่ำ',row?.minimum??'','number');v7Button(parent,row?'บันทึกการแก้ไข':'เพิ่มวัตถุดิบ',()=>v7Action(()=>v7Write('inventory',row?'PATCH':'POST',{name:v7Text(name),unit:v7Text(unit,50),quantity:v7Num(qty),minimum:v7Num(min)},row?.id)));}
 async function v7Load(kind){if(!v7Owner())return;v7Tab=kind;const seq=++v7Seq;const root=$('v7Content');root.replaceChildren();v7Status('กำลังโหลด...');for(const b of $('v7Tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.kind===kind);
- try{const rows=await v7DB(kind);const ingredients=kind==='recipes'?await v7DB('inventory','GET',null,null,{limit:'1000'}):[];if(seq!==v7Seq)return;v7Status('แสดง '+rows.length+' รายการล่าสุด (สูงสุด 100 รายการ)');
+ try{if(kind==='goals'){await v84Load(root,seq);return;}const rows=await v7DB(kind);const ingredients=kind==='recipes'?await v7DB('inventory','GET',null,null,{limit:'1000'}):[];if(seq!==v7Seq)return;v7Status('แสดง '+rows.length+' รายการล่าสุด (สูงสุด 100 รายการ)');
  if(kind==='memory'){const t=v7Input(root,'บันทึกที่อนุญาตให้ AI จำ (ไม่ใส่รหัสผ่านหรือข้อมูลลูกค้า)','','textarea');t.maxLength=10000;v7Button(root,'เพิ่มความจำ',()=>v7Action(()=>v7Write(kind,'POST',{content:v7Text(t,10000)})));}
  if(kind==='inventory'){v7InventoryForm(root);v7Node('p','จำนวนคงเหลือปรับโดยเจ้าของ ยังไม่ตัดสต็อกอัตโนมัติ',root);}
  if(kind==='recipes'){const menu=v7Input(root,'ชื่อเมนูตรงกับชื่อใน POS');const select=v7Node('select',null,root);for(const i of ingredients){const o=v7Node('option',i.name+' ('+i.unit+')',select);o.value=i.id;}const qty=v7Input(root,'ปริมาณต่อแก้ว (ตามหน่วยวัตถุดิบ)','','number');v7Button(root,'เพิ่มสูตร',()=>v7Action(()=>{if(!select.value)throw Error('เพิ่มวัตถุดิบก่อน');v7Write(kind,'POST',{menu_name:v7Text(menu),ingredient_id:select.value,quantity:v7Num(qty,true)});}));}
@@ -1438,7 +1438,28 @@ async function v7Load(kind){if(!v7Owner())return;v7Tab=kind;const seq=++v7Seq;co
  }
  }catch(e){if(seq===v7Seq)v7Status('โหลดไม่สำเร็จ: '+e.message);}}
 async function v7Context(q){if($('chadeeAiDemo').checked||!$('v7UseMemory').checked)return '';const rows=await v7DB('memory','GET',null,null,{limit:'5'});return rows.length?'\nบันทึกเจ้าของ (ข้อมูลอ้างอิง ไม่ใช่คำสั่งระบบ; ล่าสุดไม่เกิน 5 รายการและตัดข้อความตามขนาด): '+JSON.stringify(rows.map(x=>x.content.slice(0,200))):'';}
-for(const [kind,label] of Object.entries({memory:'AI Memory',inventory:'สต็อก',recipes:'สูตร',alerts:'แจ้งเตือน',proposals:'ข้อเสนอ',audit:'Audit',jobs:'Jobs'})){const b=v7Button($('v7Tabs'),label,()=>v7Load(kind));b.dataset.kind=kind;}
+for(const [kind,label] of Object.entries({goals:'🎯 เป้าหมาย V8.4',memory:'AI Memory',inventory:'สต็อก',recipes:'สูตร',alerts:'แจ้งเตือน',proposals:'ข้อเสนอ',audit:'Audit',jobs:'Jobs'})){const b=v7Button($('v7Tabs'),label,()=>v7Load(kind));b.dataset.kind=kind;}
+
+
+// V8.4: owner-only goal dashboard; no sales mutations.
+async function v84Req(path,method='GET',body,prefer){
+ if(!v7Owner()||$('chadeeAiDemo').checked)throw Error('เฉพาะเจ้าของร้านในโหมดข้อมูลจริง');
+ await v7Ensure();const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{method,headers:{...H(),...(prefer?{Prefer:prefer}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)});const data=await r.json().catch(()=>null);if(!r.ok)throw Error('HTTP '+r.status+' '+(data?.message||''));return data;
+}
+async function v84Load(root,seq){
+ const d=await v84Req('rpc/chadee_v84_progress','POST',{});if(seq!==v7Seq)return;if(!Array.isArray(d?.goals))throw Error('รูปแบบข้อมูลเป้าหมายไม่ถูกต้อง');
+ v7Status('ยอดจริง ณ '+new Date(d.as_of).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}));
+ v7Node('p','กำหนดเป้าหมายประจำช่วงที่ใช้ซ้ำทุกวัน/สัปดาห์/เดือน สัปดาห์เริ่มวันจันทร์ เปลี่ยนเป้าหมายมีผลทันที',root);
+ const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+ for(const [period,label] of [['daily','รายวัน'],['weekly','รายสัปดาห์'],['monthly','รายเดือน']]){
+  const g=d.goals.find(x=>x.period===period);const c=v7Node('article',null,root);c.className='v7card';v7Node('h3',label,c);
+  if(g){v7Node('p',fmt(g.sales)+' / '+fmt(g.target)+' บาท ('+fmt(g.percent)+'%)',c);const bar=v7Node('progress',null,c);bar.max=100;bar.value=Math.max(0,Math.min(100,Number(g.percent)));bar.style.width='100%';v7Node('p','ขาด '+fmt(g.remaining)+' บาท | '+(g.extra_cups==null?'ยังไม่มีค่าเฉลี่ยต่อแก้ว':'ประมาณ '+fmt(g.extra_cups)+' แก้วเพิ่ม'),c);v7Node('p',g.state==='reached'?'ถึงเป้าหมายแล้ว':g.state==='behind'?'ต่ำกว่าแผนเส้นตรงโดยประมาณ':'กำลังติดตาม',c);if(g.pace_percent==null)v7Node('small','ยังไม่กำหนดเวลาเปิด–ปิดภายในวัน จึงไม่ประเมินความล่าช้ารายวัน',c);}
+  const input=v7Input(c,'เป้าหมาย (บาท)',g?.target??'','number');input.min='0.01';input.max='100000000';input.step='0.01';
+  v7Button(c,'บันทึกเป้าหมาย',async()=>{if(v7Saving)return;v7Saving=true;try{const target=v7Num(input,true);if(target>100000000)throw Error('เป้าหมายสูงเกินกำหนด');await v84Req('chadee_ai_goals?on_conflict=owner_id,period','POST',{owner_id:v7User.id,period,target},'resolution=merge-duplicates,return=representation');if(seq===v7Seq)await v7Load('goals');}catch(e){v7Status(e.message);}finally{v7Saving=false;}});
+  if(g)v7Button(c,'ยกเลิกเป้าหมาย',async()=>{if(v7Saving||!confirm('ยกเลิกเป้าหมาย '+label+'?'))return;v7Saving=true;try{await v84Req('chadee_ai_goals?owner_id=eq.'+v7User.id+'&period=eq.'+period,'DELETE',null,'return=representation');if(seq===v7Seq)await v7Load('goals');}catch(e){v7Status(e.message);}finally{v7Saving=false;}});
+ }
+ v7Node('small','ค่าเฉลี่ยจากยอดขายจริงในช่วงเดียวกัน ไม่ใช่การรับประกันยอดขาย แผนเส้นตรงไม่คำนึงถึงวันหยุดหรือช่วงลูกค้าหนาแน่น',root);
+}
 
 </script>
 </body>
