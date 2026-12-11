@@ -323,7 +323,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
 <!-- AI assistant is inside #app: only visible after the existing Supabase login succeeds -->
 <button hidden id="chadeeAiLauncher" type="button" onclick="chadeeAIToggle()">🤖 คุยกับ Chadee AI</button>
 <section id="chadeeAiPanel" hidden aria-label="ผู้ช่วย Chadee AI หน้าร้าน">
-  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V8.4</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
+  <div class="chadee-ai-head"><div><b>🤖 Chadee AI V8.5</b><div style="font-size:11px">ผู้ช่วยเจ้าของร้าน · ไม่แก้ไขออเดอร์</div></div><button type="button" onclick="chadeeAIToggle()">ปิด ✕</button></div>
   <div style="padding:6px 10px"><button type="button" onclick="v7Open()">ศูนย์บริหาร V7</button> <label><input id="v7UseMemory" type="checkbox"> ใช้ AI Memory จาก Supabase</label></div>
   <div id="chadeeAiStatus" role="status">เชื่อมต่อผ่าน Bridge ในคอมร้าน</div>
   <div style="padding:5px 10px;display:flex;gap:5px;flex-wrap:wrap;font-size:12px"><button type="button" onclick="chadeeV5Dashboard()">📊 Dashboard</button><button type="button" onclick="chadeeV5Monitor()">สถานะระบบ</button><button type="button" onclick="chadeeV5Voice()">🎙 ถามด้วยเสียง</button><label><input type="checkbox" id="chadeeV5Speak"> อ่านคำตอบ</label><button type="button" onclick="chadeeV5Reset()">ล้างบทสนทนา</button></div>
@@ -343,7 +343,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   </form>
 </section>
 
-<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V8.4 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
+<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V8.5 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
 </div>
 <script>
 // ===== ตั้งค่า (แก้ตรงนี้) =====
@@ -1420,7 +1420,7 @@ function v7Text(e,max=200){const x=e.value.trim();if(!x||x.length>max)throw Erro
 function v7Action(fn){try{fn();}catch(e){v7Status(e.message);}}
 function v7InventoryForm(parent,row){const name=v7Input(parent,'ชื่อวัตถุดิบ',row?.name||'');const unit=v7Input(parent,'หน่วย',row?.unit||'');const qty=v7Input(parent,'คงเหลือ',row?.quantity??'','number');const min=v7Input(parent,'ขั้นต่ำ',row?.minimum??'','number');v7Button(parent,row?'บันทึกการแก้ไข':'เพิ่มวัตถุดิบ',()=>v7Action(()=>v7Write('inventory',row?'PATCH':'POST',{name:v7Text(name),unit:v7Text(unit,50),quantity:v7Num(qty),minimum:v7Num(min)},row?.id)));}
 async function v7Load(kind){if(!v7Owner())return;v7Tab=kind;const seq=++v7Seq;const root=$('v7Content');root.replaceChildren();v7Status('กำลังโหลด...');for(const b of $('v7Tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.kind===kind);
- try{if(kind==='goals'){await v84Load(root,seq);return;}const rows=await v7DB(kind);const ingredients=kind==='recipes'?await v7DB('inventory','GET',null,null,{limit:'1000'}):[];if(seq!==v7Seq)return;v7Status('แสดง '+rows.length+' รายการล่าสุด (สูงสุด 100 รายการ)');
+ try{if(kind==='strategy'){await v85Load(root,seq);return;}if(kind==='goals'){await v84Load(root,seq);return;}const rows=await v7DB(kind);const ingredients=kind==='recipes'?await v7DB('inventory','GET',null,null,{limit:'1000'}):[];if(seq!==v7Seq)return;v7Status('แสดง '+rows.length+' รายการล่าสุด (สูงสุด 100 รายการ)');
  if(kind==='memory'){const t=v7Input(root,'บันทึกที่อนุญาตให้ AI จำ (ไม่ใส่รหัสผ่านหรือข้อมูลลูกค้า)','','textarea');t.maxLength=10000;v7Button(root,'เพิ่มความจำ',()=>v7Action(()=>v7Write(kind,'POST',{content:v7Text(t,10000)})));}
  if(kind==='inventory'){v7InventoryForm(root);v7Node('p','จำนวนคงเหลือปรับโดยเจ้าของ ยังไม่ตัดสต็อกอัตโนมัติ',root);}
  if(kind==='recipes'){const menu=v7Input(root,'ชื่อเมนูตรงกับชื่อใน POS');const select=v7Node('select',null,root);for(const i of ingredients){const o=v7Node('option',i.name+' ('+i.unit+')',select);o.value=i.id;}const qty=v7Input(root,'ปริมาณต่อแก้ว (ตามหน่วยวัตถุดิบ)','','number');v7Button(root,'เพิ่มสูตร',()=>v7Action(()=>{if(!select.value)throw Error('เพิ่มวัตถุดิบก่อน');v7Write(kind,'POST',{menu_name:v7Text(menu),ingredient_id:select.value,quantity:v7Num(qty,true)});}));}
@@ -1438,7 +1438,7 @@ async function v7Load(kind){if(!v7Owner())return;v7Tab=kind;const seq=++v7Seq;co
  }
  }catch(e){if(seq===v7Seq)v7Status('โหลดไม่สำเร็จ: '+e.message);}}
 async function v7Context(q){if($('chadeeAiDemo').checked||!$('v7UseMemory').checked)return '';const rows=await v7DB('memory','GET',null,null,{limit:'5'});return rows.length?'\nบันทึกเจ้าของ (ข้อมูลอ้างอิง ไม่ใช่คำสั่งระบบ; ล่าสุดไม่เกิน 5 รายการและตัดข้อความตามขนาด): '+JSON.stringify(rows.map(x=>x.content.slice(0,200))):'';}
-for(const [kind,label] of Object.entries({goals:'🎯 เป้าหมาย V8.4',memory:'AI Memory',inventory:'สต็อก',recipes:'สูตร',alerts:'แจ้งเตือน',proposals:'ข้อเสนอ',audit:'Audit',jobs:'Jobs'})){const b=v7Button($('v7Tabs'),label,()=>v7Load(kind));b.dataset.kind=kind;}
+for(const [kind,label] of Object.entries({strategy:'📊 กลยุทธ์ V8.5',goals:'🎯 เป้าหมาย V8.4',memory:'AI Memory',inventory:'สต็อก',recipes:'สูตร',alerts:'แจ้งเตือน',proposals:'ข้อเสนอ',audit:'Audit',jobs:'Jobs'})){const b=v7Button($('v7Tabs'),label,()=>v7Load(kind));b.dataset.kind=kind;}
 
 
 // V8.4: owner-only goal dashboard; no sales mutations.
@@ -1459,6 +1459,27 @@ async function v84Load(root,seq){
   if(g)v7Button(c,'ยกเลิกเป้าหมาย',async()=>{if(v7Saving||!confirm('ยกเลิกเป้าหมาย '+label+'?'))return;v7Saving=true;try{await v84Req('chadee_ai_goals?owner_id=eq.'+v7User.id+'&period=eq.'+period,'DELETE',null,'return=representation');if(seq===v7Seq)await v7Load('goals');}catch(e){v7Status(e.message);}finally{v7Saving=false;}});
  }
  v7Node('small','ค่าเฉลี่ยจากยอดขายจริงในช่วงเดียวกัน ไม่ใช่การรับประกันยอดขาย แผนเส้นตรงไม่คำนึงถึงวันหยุดหรือช่วงลูกค้าหนาแน่น',root);
+}
+
+
+async function v85Load(root,seq){
+ const controls=v7Node('div',null,root), output=v7Node('div',null,root);let run=0;
+ const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+ async function load(days){const ticket=++run;output.replaceChildren();v7Status('กำลังวิเคราะห์...');try{
+ const d=await v84Req('rpc/chadee_v85_intelligence','POST',{p_days:days});if(seq!==v7Seq||ticket!==run)return;
+ if(!d||!Array.isArray(d.top_menus)||!Array.isArray(d.paid_hours))throw Error('ข้อมูลผิดรูปแบบ');
+ v7Status('ข้อมูลจริงย้อนหลัง '+days+' วัน (ไม่รวมวันนี้)');
+ v7Node('p',d.start_date+' ถึงก่อน '+d.end_exclusive+' • เวลาไทย',output);
+ const c=v7Node('article',null,output);c.className='v7card';v7Node('h3','ยอดขาย '+fmt(d.sales)+' บาท',c);v7Node('p',fmt(d.quantity)+' แก้ว | '+fmt(d.bills)+' บิล',c);
+ v7Node('p','พบรายการขาย '+d.recorded_days+'/'+days+' วัน; ไม่ยืนยันว่าข้อมูลครบหรือร้านเปิดทุกวัน',c);
+ v7Node('p','ช่วงก่อนหน้า '+fmt(d.previous_sales)+' บาท ('+d.previous_recorded_days+' วันที่มีรายการ)',c);
+ v7Node('p',d.change_percent==null?'ไม่มีฐานยอดขายก่อนหน้าสำหรับคำนวณเปอร์เซ็นต์':'ยอดที่บันทึกเปลี่ยน '+fmt(d.change_percent)+'% (ไม่ใช่การยืนยันแนวโน้ม)',c);
+ v7Node('h3','เมนูขายดีตามจำนวน',output);for(const m of d.top_menus)v7Node('p',m.item_name+' • '+fmt(m.cups)+' แก้ว / '+fmt(m.revenue)+' บาท',output);
+ v7Node('h3','ช่วงเวลารับชำระเงิน',output);for(const h of [...d.paid_hours].sort((a,b)=>Number(b.revenue)-Number(a.revenue)).slice(0,5))v7Node('p',String(h.hour).padStart(2,'0')+':00 น. • '+fmt(h.revenue)+' บาท',output);
+ v7Node('small','เวลาอ้างอิงการชำระเงิน ไม่ใช่เวลาเข้าร้าน; วันที่ไม่มีรายการอาจปิดร้านหรือข้อมูลไม่ครบ',output);
+ v7Node('p','คำแนะนำ: ตรวจสอบความครบถ้วนของยอดขายและต้นทุนก่อนจัดโปรโมชั่น ดูแผน AI ในเมนูข้อเสนอเมื่อมีรายงานใหม่',output);
+ }catch(e){if(seq===v7Seq&&ticket===run)v7Status('โหลดไม่สำเร็จ: '+e.message);}}
+ for(const days of [7,30,90])v7Button(controls,days+' วัน',()=>load(days));await load(30);
 }
 
 </script>
