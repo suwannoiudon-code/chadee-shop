@@ -343,7 +343,7 @@ select:focus, input:focus{ border-color:#249653; box-shadow:0 0 0 3px #24965320;
   </form>
 </section>
 
-<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V8.5.3 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
+<div class="modal" id="v7Modal"><div class="sheet v7sheet"><div class="row"><h3>Chadee AI V8.5.4 · ศูนย์บริหาร</h3><button class="v7btn" onclick="v7Close()">ปิด</button></div><div id="v7Tabs"></div><button class="v7btn" onclick="v7Load(v7Tab)">รีเฟรช</button><p id="v7Status" role="status"></p><div id="v7Content"></div></div></div>
 </div>
 <script>
 // ===== ตั้งค่า (แก้ตรงนี้) =====
@@ -1418,21 +1418,21 @@ async function v7Write(kind,method,body,id){if(v7Saving)return;v7Saving=true;v7S
 function v7Num(e,positive=false){const x=Number(e.value);if(!e.value.trim()||!Number.isFinite(x)||x<0||(positive&&x===0))throw Error('กรุณากรอกจำนวนที่ถูกต้อง');return x;}
 function v7Text(e,max=200){const x=e.value.trim();if(!x||x.length>max)throw Error('กรุณากรอกข้อความ 1–'+max+' ตัวอักษร');return x;}
 function v7Action(fn){try{fn();}catch(e){v7Status(e.message);}}
-function v7InventoryForm(parent,row){const name=v7Input(parent,'ชื่อวัตถุดิบ',row?.name||'');const unit=v7Input(parent,'หน่วย',row?.unit||'');const qty=v7Input(parent,'คงเหลือ',row?.quantity??'','number');const min=v7Input(parent,'ขั้นต่ำ',row?.minimum??'','number');v7Button(parent,row?'บันทึกการแก้ไข':'เพิ่มวัตถุดิบ',()=>v7Action(()=>v7Write('inventory',row?'PATCH':'POST',{name:v7Text(name),unit:v7Text(unit,50),quantity:v7Num(qty),minimum:v7Num(min)},row?.id)));}
+function v7InventoryForm(parent,row){const name=v7Input(parent,'ชื่อวัตถุดิบ',row?.name||'');const unit=v7Input(parent,'หน่วย',row?.unit||'');const qty=v7Input(parent,'คงเหลือ',row?.quantity??'','number');const min=v7Input(parent,'ขั้นต่ำ',row?.minimum??'','number');v7Button(parent,row?'บันทึกการแก้ไข':'เพิ่มวัตถุดิบ',()=>v7Action(()=>v7Write('inventory',row?'PATCH':'POST',{name:v7Text(name),unit:v854Unit(unit),quantity:v7Num(qty),minimum:v7Num(min)},row?.id)));}
 async function v7Load(kind){if(!v7Owner())return;v7Tab=kind;const seq=++v7Seq;const root=$('v7Content');root.replaceChildren();v7Status('กำลังโหลด...');for(const b of $('v7Tabs').querySelectorAll('button'))b.classList.toggle('on',b.dataset.kind===kind);
  try{if(kind==='promo'){await v853Load(root,seq);return;}if(kind==='strategy'){await v85Load(root,seq);return;}if(kind==='goals'){await v84Load(root,seq);return;}const rows=await v7DB(kind);const ingredients=kind==='recipes'?await v7DB('inventory','GET',null,null,{limit:'1000'}):[];if(seq!==v7Seq)return;v7Status('แสดง '+rows.length+' รายการล่าสุด (สูงสุด 100 รายการ)');
  if(kind==='memory'){const t=v7Input(root,'บันทึกที่อนุญาตให้ AI จำ (ไม่ใส่รหัสผ่านหรือข้อมูลลูกค้า)','','textarea');t.maxLength=10000;v7Button(root,'เพิ่มความจำ',()=>v7Action(()=>v7Write(kind,'POST',{content:v7Text(t,10000)})));}
  if(kind==='inventory'){v7InventoryForm(root);v7Node('p','จำนวนคงเหลือปรับโดยเจ้าของ ยังไม่ตัดสต็อกอัตโนมัติ',root);}
- if(kind==='recipes'){const menu=v7Input(root,'ชื่อเมนูตรงกับชื่อใน POS');const select=v7Node('select',null,root);for(const i of ingredients){const o=v7Node('option',i.name+' ('+i.unit+')',select);o.value=i.id;}const qty=v7Input(root,'ปริมาณต่อแก้ว (ตามหน่วยวัตถุดิบ)','','number');v7Button(root,'เพิ่มสูตร',()=>v7Action(()=>{if(!select.value)throw Error('เพิ่มวัตถุดิบก่อน');v7Write(kind,'POST',{menu_name:v7Text(menu),ingredient_id:select.value,quantity:v7Num(qty,true)});}));}
- if(kind==='proposals')v7Node('p','ข้อเสนอ AI และร่างโปรโมชั่นจากเจ้าของ — ยังไม่เปิดอนุมัติหรือปฏิเสธ',root);
- if(kind==='jobs')v7Node('p','ประวัติงานจากฐานข้อมูล ไม่ใช่การยืนยันว่า Worker กำลังทำงาน',root);
+ if(kind==='recipes'){const menu=v7Input(root,'ชื่อเมนูตรงกับชื่อใน POS');const select=v7Node('select',null,root);for(const i of ingredients){const o=v7Node('option',i.name+' ('+i.unit+')',select);o.value=i.id;}const qty=v7Input(root,'ปริมาณต่อแก้ว (ตามหน่วยวัตถุดิบ)','','number');v7Button(root,'เพิ่มสูตร',()=>v7Action(()=>{if(!select.value)throw Error('เพิ่มวัตถุดิบก่อน');v854AddRecipe(v7Text(menu),select.value,v7Num(qty,true));}));}
+ if(kind==='proposals')v7Node('p','อนุมัติหรือปฏิเสธแผนเท่านั้น ไม่เปิดโปรโมชั่น ไม่แก้ราคา ไม่ตัดสต็อก',root);
+ if(kind==='jobs'){const h=v7Node('p','กำลังตรวจสอบ Heartbeat...',root);v854Heartbeat(h,seq);v7Node('p','ประวัติงานจากฐานข้อมูล ไม่ใช่สถานะสด',root);}
  if(!rows.length)v7Node('p','ยังไม่มีรายการ',root);
  for(const row of rows){const c=v7Node('article',null,root);c.className='v7card';const date=new Date(row.created_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});v7Node('small',date,c);
  if(kind==='memory'){v7Node('p',row.content,c);v7Button(c,'ลบความจำ',()=>{if(confirm('ลบบันทึกนี้จากฐานข้อมูล?'))v7Write(kind,'DELETE',null,row.id);});}
  if(kind==='inventory'){v7Node('p',row.name+' • '+row.quantity+' '+row.unit+' / ขั้นต่ำ '+row.minimum,c);if(Number(row.quantity)<=Number(row.minimum))v7Node('strong','⚠ ถึงเกณฑ์เติมสต็อก',c);const d=v7Node('details',null,c);v7Node('summary','แก้ไข',d);v7InventoryForm(d,row);}
- if(kind==='recipes'){const i=ingredients.find(x=>x.id===row.ingredient_id);v7Node('p',row.menu_name+' • '+(i?.name||'วัตถุดิบไม่อยู่ในรายการที่โหลด')+' '+row.quantity+' '+(i?.unit||''),c);v7Button(c,'ลบส่วนผสม',()=>{if(confirm('ลบส่วนผสมนี้?'))v7Write(kind,'DELETE',null,row.id);});}
+ if(kind==='recipes'){const i=ingredients.find(x=>x.id===row.ingredient_id);v7Node('p',row.menu_name+' • '+(i?.name||'วัตถุดิบไม่อยู่ในรายการที่โหลด')+' '+row.quantity+' '+(i?.unit||''),c);const ed=v7Node('details',null,c);v7Node('summary','แก้ไขปริมาณต่อแก้ว',ed);const eq=v7Input(ed,'ปริมาณต่อแก้ว',row.quantity,'number');v7Button(ed,'บันทึกการแก้ไข',()=>v7Action(()=>v7Write('recipes','PATCH',{quantity:v7Num(eq,true)},row.id)));v7Button(c,'ลบส่วนผสม',()=>{if(confirm('ลบส่วนผสมนี้?'))v7Write(kind,'DELETE',null,row.id);});}
  if(kind==='alerts'){v7Node('p',row.severity+' • '+row.message,c);if(row.acknowledged_at)v7Node('small','รับทราบแล้ว',c);else v7Button(c,'รับทราบ',()=>v7Write(kind,'PATCH',{acknowledged_at:new Date().toISOString()},row.id));}
- if(kind==='proposals'){v853Render(c,row,kind);}
+ if(kind==='proposals'){v853Render(c,row,kind);v854DecisionUI(c,row);}
  if(kind==='audit'){v853Render(c,row,kind);}
  if(kind==='jobs'){v853Render(c,row,kind);}
  }
@@ -1483,7 +1483,7 @@ async function v85Load(root,seq){
 }
 
 // V8.5.3: owner-only simulation, never activates promotion.
-const v853Labels={pending:'รอพิจารณา',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ',completed:'สำเร็จ',running:'กำลังทำงาน',failed:'ไม่สำเร็จ',weekly:'รายสัปดาห์',daily:'รายวัน',monthly:'รายเดือน',behind:'ต่ำกว่าแผน',reached:'ถึงเป้าหมาย',tracking:'กำลังติดตาม',sales:'ยอดขาย',stock:'สต็อก',promotion:'โปรโมชั่น',operations:'การดำเนินงาน',v84_goal_alert:'ตรวจสอบเป้าหมาย',v83_business_advisor:'AI วิเคราะห์รายงาน',v83_advisor_created:'สร้างข้อเสนอ AI',v82_morning_briefing:'รายงานก่อนเปิดร้าน',v82_evening_report:'รายงานหลังปิดร้าน',v853_promotion_draft:'ร่างโปรโมชั่นโดยเจ้าของ'};
+const v853Labels={v854_owner_decision:'เจ้าของพิจารณาข้อเสนอ',pending:'รอพิจารณา',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ',completed:'สำเร็จ',running:'กำลังทำงาน',failed:'ไม่สำเร็จ',weekly:'รายสัปดาห์',daily:'รายวัน',monthly:'รายเดือน',behind:'ต่ำกว่าแผน',reached:'ถึงเป้าหมาย',tracking:'กำลังติดตาม',sales:'ยอดขาย',stock:'สต็อก',promotion:'โปรโมชั่น',operations:'การดำเนินงาน',v84_goal_alert:'ตรวจสอบเป้าหมาย',v83_business_advisor:'AI วิเคราะห์รายงาน',v83_advisor_created:'สร้างข้อเสนอ AI',v82_morning_briefing:'รายงานก่อนเปิดร้าน',v82_evening_report:'รายงานหลังปิดร้าน',v853_promotion_draft:'ร่างโปรโมชั่นโดยเจ้าของ'};
 const v853Label=x=>v853Labels[x]||String(x??'');
 const v853Fmt=x=>Number(x).toLocaleString('th-TH',{maximumFractionDigits:2});
 function v853Render(c,row,kind){
@@ -1492,7 +1492,7 @@ function v853Render(c,row,kind){
  if(row.status)v7Node('strong',v853Label(row.status),c);
  if(d.summary)v7Node('p',d.summary,c);
  if(Array.isArray(d.actions))for(const a of d.actions){const b=v7Node('section',null,c);v7Node('strong',v853Label(a.category),b);v7Node('p',a.action,b);v7Node('small',a.reason,b);}
- const fields={report_date:'วันที่รายงาน',version:'รุ่น',period:'ช่วงเวลา',state:'สถานะ',sales:'ยอดขาย (บาท)',target:'เป้าหมาย (บาท)',percent:'ความสำเร็จ (%)',remaining:'ยอดที่ขาด (บาท)',extra_cups:'จำนวนแก้วเพิ่มโดยประมาณ',quantity:'จำนวนแก้ว',bills:'จำนวนบิล',cash:'เงินสด',promptpay:'พร้อมเพย์',pace_percent:'แผนตามเวลา (%)',menu_name:'เมนู',price:'ราคาปกติ',unit_cost:'ต้นทุนต่อแก้ว',discount:'ส่วนลด (%)',net_price:'ราคาหลังลด',cups:'จำนวนแก้วสมมติ',revenue:'รายได้ประมาณการ',contribution:'ส่วนต่างก่อนค่าใช้จ่ายอื่น',stock_note:'ผลตรวจสต็อก'};
+ const fields={decision:'ผลการพิจารณา',feedback:'ความคิดเห็นเจ้าของ',owner_feedback:'ความคิดเห็นเจ้าของ',report_date:'วันที่รายงาน',version:'รุ่น',period:'ช่วงเวลา',state:'สถานะ',sales:'ยอดขาย (บาท)',target:'เป้าหมาย (บาท)',percent:'ความสำเร็จ (%)',remaining:'ยอดที่ขาด (บาท)',extra_cups:'จำนวนแก้วเพิ่มโดยประมาณ',quantity:'จำนวนแก้ว',bills:'จำนวนบิล',cash:'เงินสด',promptpay:'พร้อมเพย์',pace_percent:'แผนตามเวลา (%)',menu_name:'เมนู',price:'ราคาปกติ',unit_cost:'ต้นทุนต่อแก้ว',discount:'ส่วนลด (%)',net_price:'ราคาหลังลด',cups:'จำนวนแก้วสมมติ',revenue:'รายได้ประมาณการ',contribution:'ส่วนต่างก่อนค่าใช้จ่ายอื่น',stock_note:'ผลตรวจสต็อก'};
  for(const [k,label] of Object.entries(fields))if(d[k]!=null)v7Node('p',label+': '+(typeof d[k]==='number'?v853Fmt(d[k]):v853Label(d[k])),c);
  if(kind==='jobs'&&row.scheduled_at)v7Node('small','กำหนด: '+new Date(row.scheduled_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}),c);
  const raw=v7Node('details',null,c);v7Node('summary','รายละเอียดทางเทคนิค (JSON)',raw);v7Node('pre',JSON.stringify(d,null,2),raw);
@@ -1519,6 +1519,11 @@ async function v853Load(root,seq){
  v7Node('p','ไม่มีการเปลี่ยนราคา ตัดสต็อก หรือเปิดโปรโมชั่นจริง ผลคำนวณไม่รับประกันยอดขาย',box);
 }
 
+
+function v854Unit(e){const u=v7Text(e,50);if(/\d/.test(u))throw Error('ช่องหน่วยให้กรอกเฉพาะหน่วย เช่น ml, g, ใบ ไม่ต้องใส่จำนวน');return u;}
+async function v854AddRecipe(menu,id,quantity){if(v7Saving)return;v7Saving=true;try{await v7DB('recipes','POST',{menu_name:menu,ingredient_id:id,quantity});await v7Load('recipes');v7Status('บันทึกสูตรสำเร็จ');}catch(e){v7Status(/409|duplicate key/i.test(e.message)?'สูตรนี้มีส่วนผสมนี้อยู่แล้ว กรุณาเลือกแก้ไขปริมาณในรายการเดิม':e.message);}finally{v7Saving=false;}}
+function v854DecisionUI(c,row){if(row.decided_at)v7Node('small','พิจารณาเมื่อ '+new Date(row.decided_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}),c);if(row.status!=='pending')return;const f=v7Input(c,'ความคิดเห็น (จำเป็นเมื่อปฏิเสธ; ไม่ใส่ข้อมูลลับ)','','textarea');f.maxLength=1000;for(const [decision,label] of [['approved','อนุมัติแผน'],['rejected','ปฏิเสธแผน']])v7Button(c,label,async()=>{if(v7Saving)return;const feedback=f.value.trim();if(decision==='rejected'&&!feedback){v7Status('กรุณาระบุเหตุผลที่ปฏิเสธ');return;}if(!confirm(label+'? เป็นการบันทึกผลพิจารณาเท่านั้น'))return;v7Saving=true;try{const x=await v84Req('rpc/chadee_v854_decide','POST',{p_id:row.id,p_decision:decision,p_feedback:feedback});if(x?.status!==decision)throw Error('ไม่สามารถยืนยันผลได้');await v7Load('proposals');v7Status('บันทึกผลและ Audit สำเร็จ');}catch(e){v7Status(e.message);}finally{v7Saving=false;}});}
+async function v854Heartbeat(el,seq){try{const rows=await v84Req('chadee_ai_heartbeat?select=seen_at,state,version&limit=1');if(seq!==v7Seq)return;const h=rows[0];if(!h){el.textContent='ยังไม่มี Heartbeat จาก Advisor V8.5.4';return;}const age=(Date.now()-Date.parse(h.seen_at))/60000;const recent=Number.isFinite(age)&&age>=-1&&age<=10;const states={checking:'กำลังตรวจรายงาน/ประมวลผล',idle:'รอตรวจรอบถัดไป',error:'พบข้อผิดพลาดในรอบล่าสุด',stopped:'หยุดทำงาน'};el.textContent=(recent?'พบสัญญาณล่าสุด: ':'สัญญาณเก่าหรือเวลาเครื่องคลาดเคลื่อน: ')+(states[h.state]||h.state)+' • '+new Date(h.seen_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+' • V'+h.version+' (รีเฟรชเพื่อดูใหม่; ไม่ใช่การยืนยันแบบทันที)';}catch(e){if(seq===v7Seq)el.textContent='ตรวจ Heartbeat ไม่สำเร็จ: '+e.message;}}
 </script>
 </body>
 </html>
