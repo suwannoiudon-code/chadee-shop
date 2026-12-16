@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>ร้านน้ำปั่นชาดี</title>
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --green: #176b3a;
+  --green2: #249653;
+  --gold: #e8bd65;
+  --cream: #f7f5ed;
+  --white: #ffffff;
+  --shadow: 0 8px 22px rgba(26,70,43,.12);
+}
+
+body {
+  margin: 0;
+  font-family: "Kanit", system-ui, "Noto Sans Thai", sans-serif;
+  background:
+    radial-gradient(circle at 10% 10%, #e0f0df, transparent 35%),
+    linear-gradient(145deg,#f8f8f1,#e8f0e8);
+  color: #24372a;
+  padding-bottom: 105px;
+}
+
+header {
+  background: linear-gradient(135deg,#104b2c,#25864c,#176b3a);
+  color: white;
+  padding: 22px 18px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-radius: 0 0 25px 25px;
+  box-shadow: 0 8px 25px rgba(13,74,39,.3);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  text-shadow: 0 3px 8px #0005;
+}
+
+.cats {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 17px 13px;
+  background: transparent;
+  position: sticky;
+  top: 65px;
+  z-index: 4;
+  scrollbar-width: none;
+}
+
+.cats::-webkit-scrollbar {
+  display: none;
+}
+
+.cats button {
+  white-space: nowrap;
+  border: 1px solid #d9e7d8;
+  background: linear-gradient(145deg,#fff,#e9f1e8);
+  border-radius: 18px;
+  padding: 10px 17px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #28613c;
+  box-shadow: 4px 5px 10px #173d2518,
+              -3px -3px 8px #ffffff;
+  transition: .25s;
+}
+
+.cats button:active {
+  transform: scale(.92);
+}
+
+.cats button.on {
+  background: linear-gradient(145deg,#2b9855,#126337);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 5px 14px #176b3a55,
+              inset 0 1px 2px #ffffff55;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(145deg,#ffffff,#f0f5ed);
+  margin: 11px 13px;
+  padding: 15px;
+  border-radius: 18px;
+  border: 1px solid #ffffff;
+  box-shadow:
+    7px 8px 18px rgba(36,79,48,.10),
+    -4px -4px 12px rgba(255,255,255,.9);
+  transition: transform .2s, box-shadow .2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.item:active {
+  transform: scale(.97) translateY(2px);
+  box-shadow: inset 3px 3px 8px #b8c9b7,
+              inset -3px -3px 8px #fff;
+}
+
+.item b {
+  font-size: 15px;
+  color: #244a31;
+  line-height: 1.5;
+}
+
+.item span {
+  color: #16723d;
+  font-size: 16px;
+  font-weight: 800;
+  background: linear-gradient(145deg,#e4f5e5,#fff);
+  border-radius: 12px;
+  padding: 8px 11px;
+  box-shadow: 2px 3px 7px #174d301a;
+}
+
+.item img {
+  box-shadow: 0 5px 13px #0002;
+  border: 2px solid white;
+}
+
+.bar {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  background: linear-gradient(120deg,#10532f,#249653);
+  color: white;
+  padding: 17px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px #10532f66,
+              inset 0 1px 2px #ffffff55;
+  z-index: 8;
+  cursor: pointer;
+  animation: cartIn .3s ease;
+}
+
+@keyframes cartIn {
+  from {transform:translateY(35px);opacity:0}
+  to {transform:translateY(0);opacity:1}
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(8,30,16,.65);
+  backdrop-filter: blur(7px);
+  display: none;
+  align-items: flex-end;
+  z-index: 10;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.sheet {
+  background: linear-gradient(145deg,#ffffff,#f2f7ef);
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  border-radius: 28px 28px 0 0;
+  padding: 23px 18px 30px;
+  box-shadow: 0 -12px 40px #0003;
+  animation: sheetUp .3s ease;
+}
+
+@keyframes sheetUp {
+  from {transform:translateY(100%)}
+  to {transform:translateY(0)}
+}
+
+.sheet h3 {
+  margin: 0 0 12px;
+  color: #155b32;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.grp {
+  margin: 20px 0;
+}
+
+.grp p {
+  margin: 0 0 11px;
+  font-weight: 800;
+  color: #285539;
+}
+
+.opt {
+  display: inline-block;
+  margin: 0 6px 9px 0;
+}
+
+.opt input {
+  display: none;
+}
+
+.opt label {
+  display: inline-block;
+  padding: 9px 15px;
+  border: 1px solid #d4e2d3;
+  border-radius: 14px;
+  font-size: 14px;
+  background: linear-gradient(145deg,#fff,#edf3eb);
+  color: #315d3d;
+  box-shadow: 3px 4px 8px #173d2515;
+  transition: .2s;
+}
+
+.opt input:checked + label {
+  background: linear-gradient(145deg,#249653,#125b34);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 4px 12px #176b3a55;
+}
+
+.btn {
+  width: 100%;
+  border: 0;
+  background: linear-gradient(135deg,#249653,#10532f);
+  color: white;
+  padding: 15px;
+  border-radius: 15px;
+  font-size: 16px;
+  font-weight: 800;
+  margin-top: 10px;
+  box-shadow: 0 6px 15px #176b3a40,
+              inset 0 1px 2px #ffffff55;
+  transition: .2s;
+}
+
+.btn:active {
+  transform: scale(.97);
+  box-shadow: inset 3px 3px 8px #073d22;
+}
+
+.btn.gray {
+  background: linear-gradient(135deg,#999,#707070);
+  box-shadow: 0 4px 10px #0002;
+}
+
+input[type=text],
+input[type=number],
+textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d5e3d5;
+  border-radius: 13px;
+  font-size: 16px;
+  background: #fff;
+  outline: none;
+  box-shadow: inset 2px 2px 5px #00000008;
+}
+
+input:focus,
+textarea:focus {
+  border-color: #249653;
+  box-shadow: 0 0 0 3px #24965320;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 13px;
+  background: white;
+  border-radius: 13px;
+  box-shadow: 0 3px 10px #0000000b;
+  font-size: 14px;
+}
+
+.small {
+  color: #788579;
+  font-size: 12px;
+}
+
+#closed {
+  border-radius: 14px;
+  margin: 10px 13px;
+}
+
+@media(min-width:700px) {
+  #list {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 4px;
+    max-width: 1100px;
+    margin: auto;
+  }
+
+  header {
+    padding-left: max(25px,calc((100% - 1100px)/2));
+  }
+}
+
+.photo3d-wrap{ perspective: 900px; margin-bottom: 8px; }
+.photo3d-wrap img{
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform .12s ease-out;
+  cursor: grab;
+}
+.photo3d-wrap img:active{ cursor: grabbing; }
+@keyframes tiltSway {
+  0%,100% { transform: rotateY(-7deg) rotateX(2deg); }
+  50% { transform: rotateY(7deg) rotateX(-2deg); }
+}
+.photo3d-wrap img.idle3d{ animation: tiltSway 4s ease-in-out infinite; }
+
+header{ display:flex; align-items:center; gap:12px; padding:18px; }
+header .logo{ width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #fff; box-shadow:0 3px 10px #0003; flex:none; background:#fff; }
+header .hn{ font-size:19px; font-weight:800; }
+header .hs{ font-size:12px; opacity:.85; font-weight:400; margin-top:2px; }
+.searchBox{ padding:0 13px 10px; }
+.searchBox input{ width:100%; padding:12px 14px; border-radius:16px; border:1px solid #d9e7d8; font-size:15px; background:linear-gradient(145deg,#fff,#edf3eb); box-shadow:inset 2px 2px 5px #00000008; }
+.badge{ position:absolute; top:-6px; left:10px; background:linear-gradient(135deg,#e8bd65,#c8922f); color:#3a2a06; font-size:10px; font-weight:800; padding:3px 9px; border-radius:10px; box-shadow:0 3px 8px #0003; }
+.item{ margin-top:16px; }
+
+.sigShow{ margin:14px 13px 4px; position:relative; }
+.sigTrack{
+  display:flex; transition:transform .5s ease;
+  border-radius:20px; overflow:hidden;
+  box-shadow:7px 8px 20px rgba(36,79,48,.14), -4px -4px 12px rgba(255,255,255,.9);
+}
+.sigSlide{
+  flex:none; width:100%; aspect-ratio:16/9; position:relative; background:#e8f0e8;
+}
+.sigSlide img, .sigSlide video{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+.sigCap{
+  position:absolute; left:0; right:0; bottom:0;
+  background:linear-gradient(0deg, rgba(8,30,16,.75), transparent);
+  color:#fff; padding:28px 16px 12px;
+  display:flex; justify-content:space-between; align-items:flex-end;
+}
+.sigCap b{ font-size:16px; text-shadow:0 2px 6px #0007; }
+.sigCap span{
+  background:linear-gradient(145deg,#e8bd65,#d4a24a); color:#2b1c05;
+  font-weight:800; font-size:13px; padding:4px 10px; border-radius:10px;
+}
+.sigDots{ display:flex; justify-content:center; gap:6px; margin-top:10px; }
+.sigDot{
+  width:7px; height:7px; border-radius:50%; background:#c9d8c6; cursor:pointer; transition:.2s;
+}
+.sigDot.on{ width:18px; border-radius:5px; background:#176b3a; }
+
+/* CHADEE PREMIUM STOREFRONT V1.0 — PHASE 1 */
+:root{--green:#123d2c;--green2:#246347;--gold:#cba66b;--cream:#faf6ed;--shadow:0 8px 24px #123d2c12}
+body{background:#faf6ed;color:#242824;padding-bottom:calc(110px + env(safe-area-inset-bottom));font-weight:400}
+header{position:relative;top:auto;background:#123d2c;border-radius:0;box-shadow:none;padding:18px max(18px,calc((100% - 1100px)/2));gap:12px}
+header .hn{font-size:21px;letter-spacing:.1px}header .hs{color:#e7d1a5}header .logo{width:44px;height:44px;border-color:#cba66b}
+.premium-hero{max-width:1100px;margin:16px auto 12px;padding:26px 24px;border-radius:24px;background:radial-gradient(circle at 90% 0%,#386b48 0,transparent 65%),#123d2c;color:#faf6ed;position:relative;overflow:hidden;isolation:isolate}
+.premium-hero:after{content:'';position:absolute;z-index:-1;width:190px;height:190px;border:1px solid #cba66b55;border-radius:50%;right:-45px;bottom:-90px;box-shadow:0 0 0 25px #cba66b15,0 0 0 50px #cba66b0a;pointer-events:none}
+.premium-hero .eyebrow{font-size:11px;letter-spacing:3px;color:#e7d1a5;font-weight:600}.premium-hero h2{font-size:clamp(27px,5vw,44px);line-height:1.2;margin:10px 0;font-weight:700}.premium-hero p{margin:0 0 16px;color:#e8e5d9;font-size:14px}.premium-hero a{display:inline-block;background:#cba66b;color:#123d2c;text-decoration:none;padding:11px 20px;border-radius:12px;font-weight:700;min-height:44px}
+.sigShow{max-width:1100px;overflow:hidden;margin:12px auto}.sigTrack{overflow:visible;box-shadow:none;border-radius:0}.sigSlide{border-radius:18px;overflow:hidden}.sigSlide img,.sigSlide video{object-fit:cover}
+.searchBox{max-width:1100px;margin:0 auto;padding:12px 0}.searchBox input{background:#fff;border:1px solid #dcd9cf;border-radius:14px;min-height:48px;font-size:16px;box-shadow:none;padding:12px 16px;scroll-margin-top:16px}
+.cats{position:sticky;top:0;background:#faf6ed;max-width:1100px;margin:0 auto;padding:10px 0;gap:8px}.cats button{min-height:44px;background:#fff;color:#123d2c;border:1px solid #e3ded3;border-radius:100px;box-shadow:none;padding:8px 15px;font-weight:500}.cats button.on{background:#123d2c;color:white;box-shadow:none}
+#closed{max-width:1100px;margin:8px auto}#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:1100px;margin:0 auto}
+.item{margin:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;padding:12px;background:#fff;border:1px solid #e8e2d6;border-radius:18px;box-shadow:var(--shadow);min-height:100px;overflow:hidden}
+.item>div{flex-direction:column;align-items:stretch!important;gap:8px!important}.item img{width:100%!important;height:auto!important;aspect-ratio:1;object-fit:cover;border:0;border-radius:12px!important;box-shadow:none;background:#eee9de}.item b{color:#123d2c;font-size:15px;overflow-wrap:anywhere}.item>span:not(.badge){align-self:flex-start;background:none;box-shadow:none;padding:0;font-size:17px;color:#123d2c}.item span span{box-shadow:none;background:none;padding:0}.item .badge{top:17px;left:17px;font-size:10px;padding:3px 7px;z-index:1;max-width:48%;white-space:nowrap}.item:has(.badge)>div{padding-top:25px}.item:active{transform:scale(.98);box-shadow:var(--shadow)}
+.bar{max-width:650px;margin:auto;background:#123d2c;border-radius:16px;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 8px 24px #123d2c40}.bar #tot{color:#e7d1a5}.modal{backdrop-filter:none;background:#081e10a6;justify-content:center}.sheet{max-width:620px;background:#faf6ed;max-height:90vh;max-height:90dvh;padding-bottom:calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}.sheet h3,.grp p{color:#123d2c}.btn{background:#123d2c;box-shadow:none;min-height:48px}.btn.gray{background:#ece7dc;color:#123d2c;box-shadow:none}.opt label{background:white;box-shadow:none;border-radius:10px;min-height:44px}.opt input:checked+label{background:#123d2c;box-shadow:none}.opt input{display:block;position:absolute;opacity:0;width:1px;height:1px}.opt input:focus-visible+label{outline:2px solid #123d2c;outline-offset:2px}.small{color:#526258}button,input,textarea{font-family:inherit}button:focus-visible,a:focus-visible{outline:2px solid #cba66b;outline-offset:3px}
+@media(max-width:1132px){.premium-hero,.sigShow,.searchBox,.cats,#closed,#list{margin-left:16px;margin-right:16px}}@media(min-width:700px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}.sigShow{max-width:700px}}@media(min-width:1000px){#list{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:340px){#list{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* CHADEE PHASE 2 — Product Experience */
+.premium-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:30px 24px;min-height:180px}
+.premium-hero h2{max-width:18ch}.premium-hero a{justify-self:start}
+.phase2-feature,.menu-head{max-width:1100px;margin:24px auto 8px}
+.phase2-feature h2,.menu-head h2{font-size:22px;font-weight:600;margin:0;color:#123d2c}
+.phase2-feature p,.menu-head p{margin:2px 0;color:#526258;font-size:13px}
+.sigShow.phase2-feature{overflow:visible;max-width:1100px}
+.phase2-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,72%);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 0 12px;scrollbar-width:thin}
+.phase2-feature .item{scroll-snap-align:start}
+.searchBox{display:flex;gap:8px;align-items:center}.searchBox input{min-width:0;flex:1}
+.searchBox button{border:1px solid #dcd9cf;background:white;color:#123d2c;border-radius:12px;min-width:48px;min-height:48px;font-size:15px;cursor:pointer}
+.cats{top:0;padding:10px 0 12px;scrollbar-width:thin}.cats button{flex:none}
+.menu-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#list{gap:12px}
+.item.phase2-card{appearance:none;width:100%;padding:0;display:flex;flex-direction:column;gap:0;text-align:left;min-height:0;color:#123d2c;font:inherit;box-shadow:0 3px 16px #123d2c0b;overflow:hidden}
+.phase2-card .phase2-media{position:relative;display:block;width:100%;aspect-ratio:1.12;background:#eee9dd;overflow:hidden;padding:0!important;border-radius:0}
+.phase2-card .phase2-media img{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover;border-radius:0!important;display:block}
+.phase2-card .phase2-placeholder{width:100%;height:100%;display:grid;place-content:center;text-align:center;color:#526258;font-size:12px;padding:8px;background:radial-gradient(ellipse at 48% 22%,#fff9eb,#e5e7d9)}
+.phase2-card .phase2-tags{position:absolute;left:7px;top:7px;display:flex;flex-direction:row!important;flex-wrap:wrap;gap:4px;max-width:calc(100% - 14px);padding:0!important}
+.phase2-card .phase2-tag{display:inline-block;background:#f9f5e9;color:#123d2c;font-size:11px;font-weight:600;padding:4px 7px;border-radius:7px;box-shadow:none;max-width:100%;overflow-wrap:anywhere}
+.phase2-card .phase2-tag.offer{background:#a33d28;color:white}
+.phase2-card .phase2-info{padding:12px!important;display:flex;flex:1;flex-direction:column;gap:8px!important;align-items:stretch!important;min-width:0}
+.phase2-card .phase2-info b{line-height:1.45;font-size:15px;min-height:2.9em;overflow-wrap:anywhere}
+.phase2-card .phase2-price-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:4px!important;margin-top:auto;flex-wrap:wrap}
+.phase2-card .phase2-price{background:none;padding:0;box-shadow:none;color:#123d2c;font-size:18px;font-weight:700}
+.phase2-card .phase2-price span{padding:0;background:transparent;box-shadow:none}
+.phase2-card .phase2-add{background:#123d2c;color:white;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;flex:none;font-size:24px;font-weight:500;padding:0;box-shadow:none}
+.phase2-empty{grid-column:1/-1;text-align:center;padding:34px 16px;color:#526258}
+.phase2-video{width:100%;max-height:260px;display:block;background:#123d2c;border-radius:12px}
+@media(hover:hover) and (pointer:fine){.item.phase2-card:hover{transform:translateY(-3px);box-shadow:0 10px 25px #123d2c20}}
+@media(min-width:700px){.phase2-strip{grid-auto-columns:minmax(200px,30%)}}
+@media(min-width:1000px){.phase2-strip{grid-auto-columns:minmax(200px,23%)}}
+@media(max-width:1132px){.phase2-feature,.menu-head{margin-left:16px;margin-right:16px}}
+@media(prefers-reduced-motion:reduce){.item.phase2-card:hover{transform:none}}
+
+</style>
+</head>
+<body>
+<header id="hdr"><h1 style="margin:0"><span class="hn" id="hdrName">ร้านน้ำปั่นชาดี</span><div class="hs">สั่งกลับบ้าน</div></h1></header>
+<section class="premium-hero" aria-label="แนะนำร้าน"><div class="eyebrow">CHADEE • PREMIUM BEVERAGES</div><h2>ความสดชื่น<br>ในทุกแก้ว</h2><p>เลือกเครื่องดื่มแก้วโปรดของคุณ</p><a href="#search">เลือกเมนูเลย</a></section>
+<div class="sigShow phase2-feature" id="sigShow" style="display:none"></div>
+<div class="searchBox"><input id="search" type="search" aria-label="ค้นหาเมนู" placeholder="ค้นหาชา กาแฟ มัทฉะ..." oninput="onSearch()"><button id="clearSearch" type="button" onclick="clearSearch()" hidden>ล้าง</button></div>
+<div class="cats" id="cats"></div>
+<div id="closed" style="display:none;background:#c62828;color:#fff;padding:12px;text-align:center;font-size:15px"></div>
+<div class="menu-head"><h2 id="menuTitle">เมนูทั้งหมด</h2><p id="menuCount" aria-live="polite"></p></div>
+<div id="list"></div>
+<div class="bar" id="bar" onclick="openCart()" style="display:none"><div id="cnt"></div><div id="tot"></div></div>
+<div class="modal" id="m1"><div class="sheet" id="s1"></div></div>
+<div class="modal" id="m2"><div class="sheet" id="s2"></div></div>
+
+<script>
+// ===== ตั้งค่า (แก้ตรงนี้) =====
+const SUPABASE_URL = "https://ewekmkecnczrvhcmrsps.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3ZWtta2VjbmN6cnZoY21yc3BzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0ODI5MzAsImV4cCI6MjExMDA1ODkzMH0.4rrYcvhveIQW7hAuvVKjNh8K1AFx-6Ly0NeUENrVY2o";
+const PROMPTPAY_ID = "0821618473";
+// ===============================
+let MENU = [{"n":"black coffee น้ำผึ้งมะนาว","c":"กาแฟสด","p":40,"s":1,"t":1},{"n":"กาแฟโบราณ","c":"โอเลี้ยงและกาแฟโบราณ","p":30,"s":1,"t":1,"b":5},{"n":"กาแฟโฟมมะพร้าว","c":"coconut โฟม","p":60,"s":1},{"n":"คาปูชิโน่ ปั่น","c":"กาแฟสด","p":50,"s":1,"t":1},{"n":"คาปูชิโน่เย็น","c":"กาแฟสด","p":40,"s":1,"t":1,"b":10},{"n":"คาปูร้อน","c":"เมนูร้อน","p":35,"s":1},{"n":"คาราเมลมัคคิอาโต้","c":"กาแฟสด","p":40,"s":1,"t":1,"b":10},{"n":"คาราเมลโซดา ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"คาราเมลโซดา เย็น","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"ชาดำ เย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"ชานมไต้หวัน","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"ชานมไต้หวัน ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ชามะนาว เย็น","c":"เมนูมะนาว","p":30,"s":1,"t":1,"b":5},{"n":"ชามะนาวปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ชาเขียว เย็น","c":"อื่นๆ","p":30,"s":1,"t":1,"b":5},{"n":"ชาเขียวดำ","c":"เมนูเย็นและปั่น","p":30},{"n":"ชาเขียวน้ำผึ้งมะนาว","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"ชาเขียวปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ชาเขียวมะนาว","c":"เมนูมะนาว","p":30,"s":1,"t":1,"b":5,"x":1},{"n":"ชาเขียวมะนาว ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ชาเขียวมะนาว เย็น","c":"เมนูมะนาว","p":30,"s":1,"t":1,"b":5},{"n":"ชาเขียวร้อน","c":"เมนูร้อน","p":30,"x":1},{"n":"ชาเขียวโฟมมะพร้าว","c":"coconut โฟม","p":40,"s":1},{"n":"ชาไต้หวัน ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ชาไทยปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ชาไทยร้อน","c":"เมนูร้อน","p":30},{"n":"ชาไทยลิ้นจี่เย็น","c":"เมนูเย็นและปั่น","p":30},{"n":"ชาไทยเย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"ชาไทยโฟมมะพร้าว","c":"coconut โฟม","p":40,"s":1},{"n":"นมชมพูปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"นมชมพูเย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"นมสด","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสด ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"นมสดคาราเมล","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดคาราเมล","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดน้ำผึ้ง","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดน้ำผึ้งมะนาว","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดบราวน์ซูการ์","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดบลูฮาวาย","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดบลูเบอร์รี่","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดบาชูก้า","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดปีโป้","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดปีโป้ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"นมสดลิ้นจี่","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดสตอเบอรี่","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดสตอเบอรี่ ปั่น","c":"นมสด","p":35,"s":1,"t":1},{"n":"นมสดส้ม","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดเสาวรส","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดแตงโม","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดแอปเปิ้ล","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดแอปเปิ้ลเขียว","c":"อื่นๆ","p":30,"s":1,"t":1,"b":5},{"n":"นมสดโยเกิร์ต","c":"นมสด","p":30,"s":1,"t":1,"b":5},{"n":"นมสดโอริโอ้ ปั่น","c":"นมสด","p":35,"s":1,"t":1,"b":5},{"n":"นมหมีbrown sugar","c":"นมหมี","p":30,"s":1,"t":1,"b":5},{"n":"นมหมีคาราเมล ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"นมหมีน้ำผึ้ง","c":"นมหมี","p":30,"s":1,"t":1,"b":5},{"n":"นมหมีน้ำผึ้ง ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"นมหมีบลูเบอร์รี่","c":"นมหมี","p":30,"s":1,"t":1,"b":5},{"n":"นมหมีปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"นมหมีสตอเบอรี่","c":"นมหมี","p":30,"t":1,"b":5,"x":1},{"n":"นมหมีเย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"นมหมีเสาวรส","c":"นมหมี","p":30,"s":1,"t":1,"b":5},{"n":"นมหมีแอปเปิ้ลเขียว","c":"นมหมี","p":30,"s":1,"t":1,"b":5},{"n":"น้ำผึ้งมะนาว","c":"อื่นๆ","p":30,"s":1,"t":1,"b":5},{"n":"น้ำผึ้งมะนาวโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"น้ำผึ้งลิ้นจี่โซดา เย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"น้ำมะนาว","c":"เมนูมะนาว","p":30,"s":1,"t":1,"b":5},{"n":"น้ำส้มเพียว","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"น้ำแดงเฮลบลูบอย ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"บราวน์ซูการ์โซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"บลูฮาวาย(เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"บลูฮาวายเพียว ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"บลูฮาวายโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"บลูเบอรี่(เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"บลูเบอรี่โซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"ปีโป้ 1 ถุง","c":"เมนูเย็นและปั่น","p":30},{"n":"ผลไม้รวมเลือกเอง","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"พีชเพียวๆ","c":"อื่นๆ","p":20,"s":1,"t":1},{"n":"พีชโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1},{"n":"มอคค่าเย็น","c":"กาแฟสด","p":45,"s":1,"t":1,"b":10},{"n":"มะนาวโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"มะพร้าวชาเขียว เย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"มะพร้าวนมสด เย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"มะพร้าวนมสดปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1,"k":1},{"n":"มะพร้าวสด เพียว เย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"มะพร้าวเพียว ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"มัทฉะน้ำผึ้งมะนาว","c":"เมนูมัทฉะ","p":45,"s3":1},{"n":"มัทฉะมะนาวโซดา","c":"อื่นๆ","p":45,"s":1,"t":1},{"n":"มัทฉะมะพร้าว","c":"เมนูมัทฉะ","p":45,"s":1,"s3":1,"t":1},{"n":"มัทฉะมะพร้าว ตัวRenana","c":"เมนูมัทฉะ","p":60,"s":1,"t":1},{"n":"มัทฉะลาเต้ cold whisk","c":"เมนูมัทฉะ","p":45,"s":1,"s3":1,"t":1,"b":10},{"n":"มัทฉะลาเต้ cold whisk","c":"เมนูมัทฉะ","p":60,"s":1,"t":1},{"n":"มัทฉะลาเต้คลาสสิค","c":"เมนูมัทฉะ","p":45,"s":1,"s3":1,"t":1,"b":10},{"n":"มัทฉะลาเต้ตัว 60","c":"เมนูมัทฉะ","p":60,"s":1,"t":1},{"n":"มัทฉะลาเต้นูเทลล่า","c":"เมนูมัทฉะ","p":55,"s":1,"t":1,"b":10},{"n":"มัทฉะลาเต้ร้อน","c":"เมนูมัทฉะ","p":40},{"n":"มัทฉะลาเต้สตอเบอรี่","c":"อื่นๆ","p":45,"s":1,"t":1,"x":1},{"n":"มัทฉะลาเต้ส้ม","c":"อื่นๆ","p":45,"s":1,"t":1,"x":1},{"n":"มัทฉะส้ม","c":"อื่นๆ","p":45,"s":1,"t":1,"b":5,"x":1},{"n":"มัทฉะโฟมมะพร้าว","c":"coconut โฟม","p":65,"s":1,"t":1},{"n":"ลาเต้ ปั่น","c":"กาแฟสด","p":50,"s":1,"t":1},{"n":"ลาเต้ร้อน","c":"เมนูร้อน","p":35},{"n":"ลาเต้เย็น","c":"กาแฟสด","p":40,"s":1,"t":1,"b":10},{"n":"ลิ้นจี่(เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"ลิ้นจี่โซดา ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ลิ้นจี่โซดาเย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1},{"n":"วิปครีม 1 แก้ว","c":"เมนูเย็นและปั่น","p":30},{"n":"สตอเบอรี่ (เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"s":1,"b":5},{"n":"สตอเบอรี่โซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"สตอเบอรี่โยเกิร์ต ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"ส้ม (เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"ส้มโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"อเมริกาโน่","c":"กาแฟสด","p":30,"s":1,"t":1},{"n":"อเมริกาโน่น้ำผึ้ง","c":"กาแฟสด","p":40,"s":1},{"n":"อเมริกาโน่มะพร้าว","c":"กาแฟสด","p":40,"s":1,"t":1},{"n":"อเมริกาโน่ร้อน","c":"อื่นๆ","p":25,"s":1,"t":1},{"n":"อเมริกาโน่ส้ม","c":"กาแฟสด","p":40,"s":1},{"n":"เนสกาแฟ","c":"เนสกาแฟ","p":30,"s":1,"t":1,"b":5},{"n":"เนสกาแฟ ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1,"k":1},{"n":"เนสกาแฟเย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"เนสวีต้า","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"เนสวีต้าปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"เป๊ปซี่ปั่น","c":"เมนูเย็นและปั่น","p":30},{"n":"เป๊ปซี่เย็น","c":"เมนูเย็นและปั่น","p":25},{"n":"เผือก","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"เผือก ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1,"k":1},{"n":"เผือก ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"เพียวมัทฉะ","c":"เมนูมัทฉะ","p":30,"s3":1},{"n":"เสาวรส (เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"เสาวรสโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"เอ็มร้อยปีโป้ ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"เอ็มร้อยปีโป้ ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"เอสเพรสโซ่ ปั่น","c":"กาแฟสด","p":50,"s":1,"t":1},{"n":"เอสเพรสโซ่ช็อต","c":"เมนูร้อน","p":25},{"n":"เอสเย็น","c":"กาแฟสด","p":40,"s":1,"t":1,"b":10},{"n":"แคนตาลูป","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"แดงมะนาวโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"แตงโม(เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"แตงโมโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"แอปเปิ้ลเขียว(เพียวๆ)","c":"น้ำผลไม้ปั่น","p":30,"b":5,"x":1},{"n":"แอปเปิ้ลเขียวโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"โกโก้ เย็น","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"โกโก้ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"โกโก้ปั่นเพิ่มโอริโอ้","c":"เมนูเย็นและปั่น","p":40,"s":1,"t":1},{"n":"โกโก้ร้อน","c":"เมนูร้อน","p":30,"x":1},{"n":"โกโก้โฟมมะพร้าว","c":"coconut โฟม","p":40,"s":1},{"n":"โค้กปั่น","c":"อื่นๆ","p":30,"s":1,"t":1},{"n":"โยเกิร์ตปีโป้ ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"โยเกิร์ตเพียว ปั่น","c":"เมนูเย็นและปั่น","p":35,"s":1,"t":1},{"n":"โยเกิร์ตโซดา","c":"โซดาเมนู","p":30,"s":1,"t":1,"b":5},{"n":"โอวัลติน","c":"เมนูเย็นและปั่น","p":30,"s":1,"t":1,"b":5},{"n":"โอวัลตินร้อน","c":"เมนูร้อน","p":30},{"n":"โอเลี้ยง","c":"โอเลี้ยงและกาแฟโบราณ","p":30,"s":1,"t":1,"b":5},{"n":"โอเลี้ยงยกล้อ","c":"โอเลี้ยงและกาแฟโบราณ","p":30,"s":1,"t":1,"b":5}];
+const BASE = MENU.map((m,i)=>({...m,idx:i})); MENU = BASE.slice();
+let GLOBAL_SWEET = ["0","25","50 (หวานน้อย)","75","100 (หวานปกติ)","125","150","200"];
+let GLOBAL_SWEET3 = ["0","50","100"];
+let GLOBAL_TOPS = [["ไข่มุก",0],["บุก",10],["วิปครีม",15],["เพิ่มช็อตมัทฉะ",20],["ช็อตมัทฉะ",10],["ช็อตกาแฟ",15],["เพิ่มโอริโอ้",5],["เพิ่มปีโป้",5],["ช็อตชาไทย",5],["ช็อตชาเขียว",5],["ช็อตโกโก้",5],["โอวัลตินภูเขาไฟ",5]];
+const SHOT = 15;
+let cat = null, cart = [];
+let cats = [...new Set(MENU.map(m=>m.c))];
+const $ = id => document.getElementById(id);
+
+
+let menuView = "all";
+let BESTSELLERS = new Set();
+let searchTerm = "";
+function esc(s){ return String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function normalizeMenuText(s){return String(s??"").normalize("NFKC").toLocaleLowerCase("th").replace(/[\s\u200b\-_.]/g,"");}
+function isVideoUrl(url){return /\.(mp4|webm|mov)(\?|$)/i.test(url||"");}
+function drawCats(){
+ const root=$("cats");root.replaceChildren();
+ const filters=[["all","ทั้งหมด"],["best","ขายดี"],["promo","โปรโมชั่น"],...cats.map(c=>["cat",c])];
+ for(const [mode,label] of filters){
+  const b=document.createElement("button");b.type="button";b.textContent=label;
+  const on=mode===menuView&&(mode!=="cat"||cat===label);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+  b.onclick=()=>{menuView=mode;if(mode==="cat")cat=label;drawCats();drawList();};
+  root.append(b);
+ }
+}
+function setCat(c){cat=c;menuView=c==null?"all":"cat";drawCats();drawList();}
+function onSearch(){searchTerm=$("search").value.trim();if(searchTerm){menuView="all";drawCats();}drawList();}
+function clearSearch(){$("search").value="";searchTerm="";menuView="all";drawCats();drawList();$("search").focus();}
+function menuRows(){
+ const q=normalizeMenuText(searchTerm);
+ return MENU.filter(m=>{
+  if(menuView==="cat"&&m.c!==cat)return false;
+  if(menuView==="best"&&!BESTSELLERS.has(m.n))return false;
+  if(menuView==="promo"&&!promoOf(m))return false;
+  return !q||normalizeMenuText(m.n).includes(q)||normalizeMenuText(m.c).includes(q);
+ });
+}
+function phase2Card(m){
+ const card=document.createElement("button");card.type="button";card.className="item phase2-card";card.onclick=()=>pick(m.idx);
+ const media=document.createElement("div");media.className="phase2-media";
+ const placeholder=document.createElement("div");placeholder.className="phase2-placeholder";placeholder.textContent=PHOTO[m.idx]&&isVideoUrl(PHOTO[m.idx])?"▶ เปิดวิดีโอเมนู":"ยังไม่มีรูปสินค้า";
+ const url=PHOTO[m.idx];
+ if(url&&!isVideoUrl(url)){
+  const img=document.createElement("img");img.alt=m.n;img.loading="lazy";img.decoding="async";img.onerror=()=>img.replaceWith(placeholder);img.src=url;media.append(img);
+ }else media.append(placeholder);
+ const tags=document.createElement("div");tags.className="phase2-tags";
+ const tag=(name,cls="")=>{const t=document.createElement("span");t.className="phase2-tag "+cls;t.textContent=name;tags.append(t);};
+ if(m.rec)tag("แนะนำ");if(BESTSELLERS.has(m.n))tag("ขายดี");const pr=promoOf(m);if(pr)tag(pr.name||"โปรโมชั่น","offer");
+ if(tags.childElementCount)media.append(tags);
+ const info=document.createElement("div");info.className="phase2-info";
+ const name=document.createElement("b");name.textContent=m.n;info.append(name);
+ const bottom=document.createElement("div");bottom.className="phase2-price-row";
+ const price=document.createElement("span");price.className="phase2-price";price.innerHTML=priceHtml(m);
+ const add=document.createElement("span");add.className="phase2-add";add.textContent="+";add.setAttribute("aria-hidden","true");
+ bottom.append(price,add);info.append(bottom);card.append(media,info);return card;
+}
+function drawSignatureShow(){
+ const box=$("sigShow");const rows=MENU.filter(m=>m.rec||BESTSELLERS.has(m.n));
+ if(!rows.length){box.style.display="none";box.replaceChildren();return;}
+ const oldScroll=box.querySelector(".phase2-strip")?.scrollLeft||0;box.style.display="block";
+ const h=document.createElement("h2");h.textContent="แนะนำ & ขายดี";
+ const strip=document.createElement("div");strip.className="phase2-strip";strip.setAttribute("aria-label","เลื่อนดูเมนูแนะนำและขายดี");
+ for(const m of rows)strip.append(phase2Card(m));box.replaceChildren(h,strip);strip.scrollLeft=oldScroll;
+}
+function drawList(){
+ const rows=menuRows();const root=$("list");root.replaceChildren();
+ $("menuTitle").textContent=searchTerm?"ผลการค้นหา":menuView==="cat"?cat:menuView==="best"?"เมนูขายดี":menuView==="promo"?"โปรโมชั่น":"เมนูทั้งหมด";
+ $("menuCount").textContent=rows.length+" รายการ";
+ $("clearSearch").hidden=!searchTerm;
+ if(rows.length){const fragment=document.createDocumentFragment();for(const m of rows)fragment.append(phase2Card(m));root.append(fragment);}
+ else{const empty=document.createElement("p");empty.className="phase2-empty";empty.textContent="ไม่พบเมนูในรายการนี้";root.append(empty);}
+}
+
+function initTilt3D(el){
+  if(!el) return;
+  let active = false;
+  function onMove(e){
+    const rect = el.getBoundingClientRect();
+    const px = e.clientX ?? (e.touches && e.touches[0] && e.touches[0].clientX);
+    const py = e.clientY ?? (e.touches && e.touches[0] && e.touches[0].clientY);
+    if(px==null || py==null) return;
+    const x = (px - rect.left) / rect.width - 0.5;
+    const y = (py - rect.top) / rect.height - 0.5;
+    const max = 14;
+    el.style.transform = `rotateX(${(-y*max).toFixed(2)}deg) rotateY(${(x*max).toFixed(2)}deg) scale(1.04)`;
+  }
+  function onStart(e){ active = true; el.classList.remove("idle3d"); onMove(e); }
+  function onEnd(){ if(!active) return; active = false; el.style.transform = ""; el.classList.add("idle3d"); }
+  el.addEventListener("pointerdown", onStart);
+  el.addEventListener("pointermove", e=>{ if(active) onMove(e); });
+  el.addEventListener("pointerup", onEnd);
+  el.addEventListener("pointerleave", onEnd);
+  el.addEventListener("pointercancel", onEnd);
+}
+function pick(i){
+  const m = MENU.find(x=>x.idx===i);
+  if(!m)return;
+  const bigPh = PHOTO[i] && isVideoUrl(PHOTO[i]) ? `<video class="phase2-video" src="${esc(PHOTO[i])}" controls playsinline preload="none"></video>` : PHOTO[i] ? `<div class="photo3d-wrap"><img id="pick3d" class="idle3d" src="${PHOTO[i]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;display:block"></div>` : "";
+  let h = bigPh + `<h3>${esc(m.n)}</h3><div class="small">${priceHtml(m)}</div>`;
+  if(m.s){
+    const sweetList = (m.sweetLevels && m.sweetLevels.length) ? m.sweetLevels : (m.s3 ? GLOBAL_SWEET3 : GLOBAL_SWEET);
+    let dIdx = sweetList.findIndex(s=>String(s).includes("100"));
+    if(dIdx<0) dIdx = sweetList.length-1;
+    const numOf = s => parseInt(String(s), 10) || 0;
+    const normalIdx = [], extraIdx = [];
+    sweetList.forEach((s,k) => (numOf(s) > 100 ? extraIdx : normalIdx).push(k));
+    const label = s => /^\d+$/.test(String(s).trim()) ? s+"%" : s;
+    const opt = k => `<span class="opt"><input type="radio" name="sw" id="sw${k}" value="${sweetList[k]}" ${k===dIdx?'checked':''}><label for="sw${k}">${label(sweetList[k])}</label></span>`;
+    h += `<div class="grp"><p>ความหวาน</p>${normalIdx.map(opt).join("")}</div>`;
+    if(extraIdx.length) h += `<div class="grp"><p>เพิ่มหวาน</p>${extraIdx.map(opt).join("")}</div>`;
+  }
+  const myTops = (m.t ? GLOBAL_TOPS : []).concat((m.tops||[]).map(x=>[x.n, x.p]));
+  if(myTops.length){ h += `<div class="grp"><p>ท็อปปิ้ง</p>${myTops.map((t,k)=>`<span class="opt"><input type="checkbox" name="tp" id="tp${k}" value="${k}"><label for="tp${k}">${t[0]}${t[1]?` +${t[1]}`:" ฟรี"}</label></span>`).join("")}</div>`; window._curTops = myTops; }
+  if(m.b){ h += `<div class="grp"><p>ปั่น</p><span class="opt"><input type="checkbox" id="bl"><label for="bl">ปั่นเพิ่ม +${m.b}</label></span></div>`; }
+  if(m.k){ h += `<div class="grp"><p>กาแฟ</p><span class="opt"><input type="checkbox" id="sh"><label for="sh">เพิ่มช็อตกาแฟ +${SHOT}</label></span></div>`; }
+  if(m.x){ h += `<div class="grp"><p>บอกความต้องการ</p><textarea id="nt" rows="2" placeholder="เช่น ไม่ใส่น้ำแข็ง"></textarea></div>`; }
+  h += `<div class="grp"><p>จำนวน</p><input type="number" id="qty" min="1" value="1" style="width:80px;padding:8px;font-size:16px"></div>`;
+  h += `<button class="btn" onclick="addItem(${i})">ใส่ตะกร้า</button><button class="btn gray" onclick="closeM('m1')">ยกเลิก</button>`;
+  $("s1").innerHTML = h; $("m1").classList.add("show"); initTilt3D($("pick3d"));
+}
+function addItem(i){
+  const m = MENU.find(x=>x.idx===i);
+  const sw = document.querySelector('input[name=sw]:checked');
+  const myTops = window._curTops || [];
+  const tops = [...document.querySelectorAll('input[name=tp]:checked')].map(e=>myTops[+e.value]);
+  const blend = $("bl") && $("bl").checked ? m.b : 0;
+  const shot = $("sh") && $("sh").checked ? SHOT : 0;
+  const qty = Math.max(1, parseInt($("qty").value)||1);
+  const pr = promoOf(m);
+  const unit = (pr ? pr.price : m.p) + tops.reduce((a,t)=>a+t[1],0) + blend + shot;
+  cart.push({idx:m.idx, promo:pr?pr.name:"", name:m.n, sweet:sw?sw.value:"", tops:tops.map(t=>t[0]), blend:!!blend, shot:!!shot, note:$("nt")?$("nt").value.trim():"", qty, unit});
+  closeM("m1"); drawBar();
+}
+function total(){return cart.reduce((a,c)=>a+c.unit*c.qty,0);}
+function drawBar(){
+  $("bar").style.display = cart.length ? "flex":"none";
+  $("cnt").textContent = "ตะกร้า " + cart.reduce((a,c)=>a+c.qty,0) + " แก้ว";
+  $("tot").textContent = total() + " ฿";
+}
+function openCart(){
+  let h = `<h3>ตะกร้าของคุณ</h3>`;
+  h += cart.map((c,i)=>`<div class="line"><div><b>${c.name}</b> x${c.qty}<br><span class="small">${[c.promo?'โปร: '+c.promo:'',c.sweet?'หวาน '+c.sweet:'',...c.tops,c.blend?'ปั่น':'',c.shot?'เพิ่มช็อต':'',c.note].filter(Boolean).join(" / ")}</span></div><div>${c.unit*c.qty} ฿<br><a href="#" onclick="rm(${i});return false" class="small">ลบ</a></div></div>`).join("");
+  h += `<div class="line"><b>รวม</b><b>${total()} บาท</b></div>`;
+  h += `<div class="grp"><p>ชื่อเล่นของคุณ (ไว้เรียกรับของ)</p><input type="text" id="nick" maxlength="20"></div>`;
+  h += `<div class="grp"><p>วิธีจ่ายเงิน</p><span class="opt"><input type="radio" name="pm" id="pm1" value="cash" checked><label for="pm1">เงินสดที่เคาน์เตอร์</label></span><span class="opt"><input type="radio" name="pm" id="pm2" value="promptpay"><label for="pm2">สแกนจ่ายพร้อมเพย์</label></span></div>`;
+  h += `${accepting?'<button class="btn" onclick="submitOrder()">ยืนยันสั่ง</button>':'<p class="small" style="color:#c62828">ร้านปิดรับออเดอร์ชั่วคราว</p>'}<button class="btn gray" onclick="closeM('m2')">กลับไปเลือกเพิ่ม</button>`;
+  $("s2").innerHTML = h; $("m2").classList.add("show");
+}
+function rm(i){cart.splice(i,1);drawBar(); cart.length?openCart():closeM("m2");}
+function closeM(id){$(id).querySelectorAll("video").forEach(v=>v.pause());$(id).classList.remove("show");}
+
+// สร้างข้อความ PromptPay QR (EMVCo) ใส่ยอดเงิน
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF;}return c.toString(16).toUpperCase().padStart(4,"0");}
+function ppPayload(id, amount){
+  const t=(k,v)=>k+String(v.length).padStart(2,"0")+v;
+  let acc = id.replace(/\D/g,"");
+  let type, val;
+  if(acc.length>=13){type="02";val=acc;} else {type="01";val="0066"+acc.replace(/^0/,"");}
+  const merchant = t("00","A000000677010111")+t(type,val);
+  let p = t("00","01")+t("01","12")+t("29",merchant)+t("53","764")+t("54",amount.toFixed(2))+t("58","TH")+"6304";
+  return p+crc16(p);
+}
+
+async function submitOrder(){
+  const nick = $("nick").value.trim();
+  if(!nick){alert("กรุณาใส่ชื่อเล่นก่อนครับ");return;}
+  const pm = (document.querySelector("input[name=pm]:checked")||{}).value || "cash";
+  const body = {p_nickname:nick, p_items:cart, p_total:total(), p_pay:pm};
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/create_order",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text());
+    const saved = await r.json();
+    showPay(saved, nick, pm);
+  }catch(e){ if(String(e.message).includes("SHOP_CLOSED")){accepting=false;checkShop();alert("ร้านปิดรับออเดอร์แล้วครับ");return;} alert("ส่งออเดอร์ไม่สำเร็จ ลองใหม่อีกครั้ง หรือแจ้งพนักงานครับ\n"+e.message); }
+}
+function showPay(o, nick, pm){
+  closeM("m2");
+  if(pm==="cash"){
+    $("s2").innerHTML = `<h3>สั่งแล้ว คิวที่ ${o.id}</h3><p>ชื่อ ${nick} ยอด <b>${o.total} บาท</b></p><p style="font-size:18px"><b>กรุณาจ่ายเงินสดที่เคาน์เตอร์</b></p><p class="small">ร้านจะเรียกชื่อคุณเมื่อเครื่องดื่มพร้อม</p><div id="trackBox" class="small" style="margin:10px 0;padding:10px;background:#f3f7f2;border-radius:10px"></div><button class="btn gray" onclick="closeM('m2')">สั่งเพิ่ม (ออเดอร์ใหม่)</button>`;
+  } else {
+    const payload = ppPayload(PROMPTPAY_ID, o.total);
+    const qr = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&data="+encodeURIComponent(payload);
+    $("s2").innerHTML = `<h3>สั่งแล้ว คิวที่ ${o.id}</h3><p>ชื่อ ${nick} ยอด <b>${o.total} บาท</b></p><p>สแกนจ่ายด้วยแอปธนาคาร แล้วแจ้งพนักงานที่เคาน์เตอร์</p><p style="text-align:center"><img src="${qr}" width="260" height="260" alt="PromptPay QR"></p><p class="small">จ่ายเงินให้เรียบร้อยก่อนกดสั่งเพิ่ม เพราะ QR จะหายไป</p><div id="trackBox" class="small" style="margin:10px 0;padding:10px;background:#f3f7f2;border-radius:10px"></div><button class="btn gray" onclick="closeM('m2')">สั่งเพิ่ม (ออเดอร์ใหม่)</button>`;
+  }
+  $("m2").classList.add("show"); cart=[]; drawBar();
+  trackOrder(o.id);
+}
+let trackTimer = null;
+function trackLabel(st, paid, cancelled){
+  if(cancelled) return "❌ ออเดอร์นี้ถูกยกเลิก";
+  if(st==="done") return "✅ เครื่องดื่มพร้อมแล้ว รับที่เคาน์เตอร์ได้เลย";
+  if(st==="making") return "🧋 ร้านกำลังทำเครื่องดื่มให้คุณ";
+  return "⏳ ร้านได้รับออเดอร์แล้ว รอคิว";
+}
+async function trackOrder(id){
+  if(trackTimer) clearInterval(trackTimer);
+  const box = $("trackBox");
+  async function poll(){
+    try{
+      const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/get_order_status",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_id:id})});
+      const j = await r.json();
+      if(!box) return;
+      box.textContent = trackLabel(j.status, j.paid, j.cancelled);
+      if(j.status==="done" || j.cancelled){ clearInterval(trackTimer); }
+    }catch(e){}
+  }
+  poll();
+  trackTimer = setInterval(poll, 4000);
+}
+let accepting = true;
+let PHOTO = {};
+let CATS_CUST = {}, PROMOS = [];
+function orderNames(list){ return list.sort((x,y)=>((CATS_CUST[x]||{}).sort ?? 1e6)-((CATS_CUST[y]||{}).sort ?? 1e6) || x.localeCompare(y,'th')); }
+function promoOf(m){
+  const now = Date.now(); let best = null;
+  for(const p of PROMOS){
+    if(p.starts_at && now < Date.parse(p.starts_at)) continue;
+    if(p.ends_at && now > Date.parse(p.ends_at)) continue;
+    const hit = p.scope==='all' || (p.scope==='cat' && p.target===m.c) || (p.scope==='item' && String(p.target)===String(m.idx));
+    if(!hit) continue;
+    const price = p.kind==='percent' ? Math.round(m.p*(1-Number(p.value)/100)) : Math.max(0, m.p-Number(p.value));
+    if(!best || price < best.price) best = {price, name:p.name};
+  }
+  return best;
+}
+function priceHtml(m){
+  const pr = promoOf(m);
+  return pr ? `<span style="text-decoration:line-through;color:#999;font-size:12px">${m.p}</span> <span style="color:#c62828">${pr.price} ฿</span>` : `${m.p} ฿`;
+}
+async function loadMenu(){
+  try{
+    const H2 = {apikey:SUPABASE_KEY, Authorization:"Bearer "+SUPABASE_KEY};
+    const [rows, catRows, promos, settingsArr] = await Promise.all([
+      fetch(SUPABASE_URL+"/rest/v1/menu_custom?select=*&order=idx.asc",{headers:H2}).then(r=>r.json()),
+      fetch(SUPABASE_URL+"/rest/v1/menu_categories?select=*&order=sort.asc",{headers:H2}).then(r=>r.json()).catch(()=>[]),
+      fetch(SUPABASE_URL+"/rest/v1/promotions?select=*&active=eq.true",{headers:H2}).then(r=>r.json()).catch(()=>[]),
+      fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=sweet_levels,sweet_levels3,standard_tops",{headers:H2}).then(r=>r.json()).catch(()=>[])
+    ]);
+    if(!Array.isArray(rows)) return;
+    if(Array.isArray(settingsArr) && settingsArr[0]){
+      if(Array.isArray(settingsArr[0].sweet_levels) && settingsArr[0].sweet_levels.length) GLOBAL_SWEET = settingsArr[0].sweet_levels;
+      if(Array.isArray(settingsArr[0].sweet_levels3) && settingsArr[0].sweet_levels3.length) GLOBAL_SWEET3 = settingsArr[0].sweet_levels3;
+      if(Array.isArray(settingsArr[0].standard_tops) && settingsArr[0].standard_tops.length) GLOBAL_TOPS = settingsArr[0].standard_tops.map(x=>[x.n, x.p]);
+    }
+    CATS_CUST = {};
+    (Array.isArray(catRows)?catRows:[]).forEach(c=>CATS_CUST[c.name]={sort:c.sort, active:c.active});
+    PROMOS = Array.isArray(promos) ? promos : [];
+    const by = {}; rows.forEach(x=>by[x.idx]=x);
+    const out = [];
+    for(const b of BASE){
+      const o = by[b.idx];
+      if(!o){ out.push(b); continue; }
+      if(o.active) out.push({idx:b.idx, n:o.name, c:o.cat, p:Number(o.price), ...(o.opts||{})});
+    }
+    for(const x of rows){ if(x.is_new && x.active) out.push({idx:x.idx, n:x.name, c:x.cat, p:Number(x.price), ...(x.opts||{})}); }
+    MENU = out.filter(m => !(CATS_CUST[m.c] && CATS_CUST[m.c].active===false));
+    cats = orderNames([...new Set(MENU.map(m=>m.c))]);
+    if(menuView==="cat" && !cats.includes(cat)){menuView="all";cat=null;}
+    drawCats(); drawList(); drawSignatureShow();
+  }catch(e){}
+}
+async function loadPhotos(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/menu_photos?select=idx,file,updated_at",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
+    const j = await r.json();
+    PHOTO = {};
+    for(const p of j){ PHOTO[p.idx] = SUPABASE_URL+"/storage/v1/object/public/menu-images/"+p.file+"?v="+encodeURIComponent(p.updated_at); }
+    drawList(); drawSignatureShow();
+  }catch(e){}
+}
+function bkkHM(){ return new Date(Date.now()+7*3600000).toISOString().slice(11,16); }
+function isOpenNow(s){
+  if(!s.accepting) return false;
+  if(!s.open_time || !s.close_time) return true;
+  const o=s.open_time.slice(0,5), c=s.close_time.slice(0,5), t=bkkHM();
+  return c>o ? (t>=o && t<c) : (t>=o || t<c);
+}
+async function checkShop(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=accepting,message,open_time,close_time",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
+    const j = await r.json();
+    if(j[0]){
+      const s=j[0];
+      accepting = isOpenNow(s);
+      const box=$("closed");
+      const hrs = (s.open_time && s.close_time) ? (s.open_time.slice(0,5)+" - "+s.close_time.slice(0,5)+" น.") : "";
+      if(!accepting){
+        box.style.background="#c62828";
+        box.textContent = !s.accepting ? (s.message || "ร้านปิดรับออเดอร์ชั่วคราว") : "ร้านปิดแล้ว เปิดรับออเดอร์ "+hrs;
+        box.style.display="block";
+      } else if(hrs){
+        box.style.background="#2e7d32";
+        box.textContent = "เปิดรับออเดอร์วันนี้ "+hrs+" หลังเวลาปิดจะสั่งไม่ได้";
+        box.style.display="block";
+      } else {
+        box.style.display="none";
+      }
+    }
+  }catch(e){}
+}
+async function loadShopHeader(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1&select=shop_name,logo_data",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
+    const j = await r.json();
+    if(j[0]){
+      if(j[0].shop_name) $("hdrName").textContent = j[0].shop_name;
+      if(j[0].logo_data){
+        const img = document.createElement("img");
+        img.src = j[0].logo_data; img.className = "logo"; img.alt = "โลโก้ร้าน";
+        $("hdr").insertBefore(img, $("hdr").firstChild);
+      }
+    }
+  }catch(e){}
+}
+async function loadBestSellers(){
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/get_bestsellers",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_days:30,p_limit:5})});
+    const j = await r.json();
+    if(Array.isArray(j)){ BESTSELLERS = new Set(j.map(x=>x.item_name)); drawList(); drawSignatureShow(); }
+  }catch(e){}
+}
+loadShopHeader();
+loadBestSellers(); setInterval(loadBestSellers, 600000);
+checkShop(); setInterval(checkShop, 30000);
+loadMenu(); setInterval(loadMenu, 300000);
+loadPhotos(); setInterval(loadPhotos, 300000);
+setCat(null);
+</script>
+</body>
+</html>
