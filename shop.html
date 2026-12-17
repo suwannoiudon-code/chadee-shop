@@ -1198,17 +1198,15 @@ function printDialog(o){
   w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
 }
 async function testPrint(){
-  if(!chr){ printDialog({id:0,nickname:"ทดสอบ",created_at:new Date().toISOString(),total:65,paid:false,items:[{name:"ชาไทยเย็น",qty:1,sweet:"50 (หวานน้อย)",tops:["ไข่มุก"],blend:false,shot:false,note:""}]}); return; }
-  try{
-    const init=new Uint8Array([0x1B,0x40]);
-    const a=enc("TEST PRINT 123 OK\n--------------------------------\n");
-    const th=new Uint8Array([0x1B,0x74,0x16]);
-    const b=tis620("ทดสอบภาษาไทย ชาไทยเย็น 65 บาท\n\n\n\n");
-    const all=new Uint8Array(init.length+a.length+th.length+b.length);
-    let o=0; for(const p of [init,a,th,b]){ all.set(p,o); o+=p.length; }
-    await sendBT(all);
-    $("st").textContent="ส่งข้อมูลไปเครื่องพิมพ์แล้ว ดูว่ามีตัวอักษรอังกฤษออกไหม และภาษาไทยออกไหม";
-  }catch(e){ alert("ส่งไปเครื่องพิมพ์ไม่ได้: "+e.message); }
+  const text = [
+    "TEST PRINT 123 OK",
+    "ทดสอบพิมพ์โลโก้และภาษาไทย",
+    "--------------------------------",
+    "ชาไทยเย็น 65 บาท (ตัวอย่าง)",
+    "ทดสอบเท่านั้น ไม่ใช่ใบเสร็จจริง",
+    "", "", ""
+  ].join("\n");
+  await printRaw(text);
 }
 
 // ===== Chadee AI Bridge UI (read-only; deliberately never calls POS mutations) =====
