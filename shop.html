@@ -845,7 +845,7 @@ async function uploadLogo(){
   const f = $("siLogo") ? $("siLogo").files[0] : null;
   if(!f){ alert("เลือกไฟล์รูปก่อนครับ"); return; }
   try{
-    const dataUrl = await logoToDataUrl(f, 160);
+    const dataUrl = await logoToDataUrl(f, 384);
     const r = await fetch(SUPABASE_URL+"/rest/v1/shop_settings?id=eq.1",{method:"PATCH",headers:H(),body:JSON.stringify({logo_data:dataUrl})});
     if(!r.ok){ alert("บันทึกโลโก้ไม่สำเร็จ "+(await errText(r))); return; }
     await loadShopInfo(); openShopInfo();
@@ -862,14 +862,15 @@ function imageToRaster(dataUrl){
     const img = new Image();
     img.onload = () => {
       try{
-        const maxSide = 96; // ลดข้อมูลภาพสำหรับใบเสร็จ โดยไม่แก้ไฟล์โลโก้เดิม
-        const scale = Math.min(1, maxSide / img.width, maxSide / img.height);
-        const w = Math.max(8, Math.floor(img.width * scale / 8) * 8);
-        const h = Math.max(1, Math.min(maxSide, Math.round(img.height * w / img.width)));
+        const maxSide = 280; // 35 มม. ที่ความละเอียดประมาณ 203 dpi
+        const scale = Math.min(maxSide / img.width, maxSide / img.height);
+        const drawW = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const w = Math.ceil(drawW / 8) * 8;
         const c = document.createElement("canvas"); c.width=w; c.height=h;
         const ctx = c.getContext("2d");
         ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h);
-        ctx.drawImage(img,0,0,w,h);
+        ctx.drawImage(img, Math.floor((w - drawW) / 2), 0, drawW, h);
         const data = ctx.getImageData(0,0,w,h).data;
         const bytesPerRow = w/8;
         const raster = new Uint8Array(bytesPerRow*h);
@@ -892,22 +893,112 @@ function imageToRaster(dataUrl){
     img.src = dataUrl;
   });
 }
+// ===== ใบเสร็จ Modern Minimal (เลือกได้ต่ออุปกรณ์) =====
+function modernReceiptEnabled(){ return lsGet("receiptStyle")==="modern"; }
+function modernReceiptCanvas(text){
+  const width=384, margin=12, available=width-margin*2;
+  const canvas=document.createElement("canvas");
+  canvas.width=width;
+  const ctx=canvas.getContext("2d");
+  const family='"Noto Sans Thai","Leelawadee UI","Tahoma",sans-serif';
+  const rows=[];
+  const segments=typeof Intl.Segmenter==="function" ? new Intl.Segmenter("th",{granularity:"grapheme"}) : null;
+  const font=(size,bold)=> (bold?"700 ":"400 ")+size+"px "+family;
+  function addText(value,{size=22,bold=false,align="left",height=size+9}={}){
+    ctx.font=font(size,bold);
+    const units=segments?[...segments.segment(value)].map(x=>x.segment):Array.from(value);
+    let line="";
+    for(const ch of units){
+      if(line && ctx.measureText(line+ch).width>available){ rows.push({line,size,bold,align,height}); line=""; }
+      line+=ch;
+    }
+    if(line || !units.length) rows.push({line,size,bold,align,height});
+  }
+  const lines=String(text).split("\n");
+  for(let i=0;i<lines.length;i++){
+    const value=lines[i].trim();
+    if(!value){ rows.push({blank:true,height:13}); continue; }
+    if(/^[-—─]{3,}$/.test(value)){ rows.push({rule:true,height:13}); continue; }
+    if(i===0){ addText(value,{size:26,bold:true,align:"center"}); continue; }
+    if(/^คิว\s/.test(value)){ addText(value,{size:29,bold:true,align:"center"}); continue; }
+    if(/^รวม\s/.test(value)){ addText(value,{size:30,bold:true,align:"right"}); continue; }
+    if(/^ใบเสร็จ/.test(value)){ addText(value,{size:23,bold:true,align:"center"}); continue; }
+    const amount=value.match(/^(\d+\s*x\s*.+?)\s*=\s*(.+)$/);
+    if(amount){
+      ctx.font=font(21,false);
+      if(ctx.measureText(amount[1]+"   "+amount[2]).width<=available){
+        rows.push({pair:amount.slice(1),size:21,height:30}); continue;
+      }
+    }
+    addText(value,{size:22,align:i===1 && /^โทร/.test(value)?"center":"left"});
+  }
+  canvas.height=Math.max(1,rows.reduce((sum,r)=>sum+r.height,16));
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,width,canvas.height);
+  ctx.fillStyle="#000";
+  ctx.textBaseline="middle";
+  let y=8;
+  for(const r of rows){
+    const mid=y+r.height/2;
+    if(r.rule){
+      ctx.fillRect(margin,Math.floor(mid),available,2);
+    }else if(r.pair){
+      ctx.font=font(r.size,false); ctx.textAlign="left"; ctx.fillText(r.pair[0],margin,mid);
+      ctx.textAlign="right"; ctx.fillText(r.pair[1],width-margin,mid);
+    }else if(!r.blank){
+      ctx.font=font(r.size,r.bold); ctx.textAlign=r.align;
+      ctx.fillText(r.line,r.align==="center"?width/2:r.align==="right"?width-margin:margin,mid);
+    }
+    y+=r.height;
+  }
+  return canvas;
+}
+function modernReceiptRaster(canvas){
+  const ctx=canvas.getContext("2d"), w=canvas.width, bpr=w/8;
+  const result=[];
+  // ส่งทีละแถบเพื่อไม่ต้องพักภาพกราฟิกทั้งใบในบัฟเฟอร์เครื่องพิมพ์
+  for(let top=0;top<canvas.height;top+=64){
+    const h=Math.min(64,canvas.height-top);
+    const data=ctx.getImageData(0,top,w,h).data;
+    const band=new Uint8Array(8+bpr*h);
+    band.set([0x1D,0x76,0x30,0,bpr&255,bpr>>8,h&255,h>>8]);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const k=(y*w+x)*4;
+      if(data[k+3]>=128 && (data[k]+data[k+1]+data[k+2])/3<180)
+        band[8+y*bpr+(x>>3)]|=0x80>>(x&7);
+    }
+    result.push(band);
+  }
+  return result;
+}
 async function printRaw(text){
+  let graphic=null;
+  if(modernReceiptEnabled()){
+    try{ graphic=modernReceiptCanvas(text); }
+    catch(e){ console.warn("Modern receipt rendering failed",e); alert("สร้างใบเสร็จสมัยใหม่ไม่สำเร็จ ใช้โหมดเดิมครั้งนี้"); }
+  }
   if(chr){
     try{
       const init = new Uint8Array([0x1B,0x40, 0x1B,0x74,0x16]);
       let logoBytes = new Uint8Array(0);
       if(SHOPINFO.logo_data){ try{ logoBytes = await imageToRaster(SHOPINFO.logo_data); }catch(e){} }
-      const body = tis620(text);
-      const all = new Uint8Array(init.length+logoBytes.length+body.length);
-      all.set(init,0); all.set(logoBytes,init.length); all.set(body,init.length+logoBytes.length);
-      await sendBT(all); return;
+      const body = graphic ? new Uint8Array(0) : tis620(text);
+      const graphicBands = graphic ? modernReceiptRaster(graphic) : [];
+      const center = logoBytes.length ? new Uint8Array([0x1B,0x61,0x01]) : new Uint8Array(0);
+      const left = logoBytes.length ? new Uint8Array([0x1B,0x61,0x00]) : new Uint8Array(0);
+      const parts = [init, center, logoBytes, left, body];
+      const all = new Uint8Array(parts.reduce((n,p)=>n+p.length,0));
+      let offset=0; for(const part of parts){ all.set(part,offset); offset+=part.length; }
+      await sendBT(all);
+      for(const band of graphicBands) await sendBT(band);
+      if(graphic) await sendBT(new Uint8Array([10,10,10]));
+      return;
     }catch(e){ alert("พิมพ์ผ่านบลูทูธไม่สำเร็จ ใช้หน้าต่างพิมพ์แทน\n"+e.message); }
   }
   const w = window.open("","_blank","width=320,height=600");
   if(!w){ alert("เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป"); return; }
-  const imgHtml = SHOPINFO.logo_data ? ('<div style="text-align:center">'+'<img src="'+SHOPINFO.logo_data+'" style="max-width:25.4mm;max-height:25.4mm;width:auto;height:auto">'+'</div>') : "";
-  w.document.write("<html><head><meta charset='utf-8'><style>@page{size:58mm auto;margin:2mm}body{font-family:sans-serif;font-size:12px;width:54mm}pre{white-space:pre-wrap;margin:0}img{max-width:100%}</style></head><body>"+imgHtml+"<pre>"+esc(text)+"</pre></body></html>");
+  const imgHtml = SHOPINFO.logo_data ? ('<div style="text-align:center">'+'<img src="'+SHOPINFO.logo_data+'" style="width:35mm;height:35mm;object-fit:contain">'+'</div>') : "";
+  const bodyHtml=graphic ? '<img alt="ใบเสร็จ" src="'+graphic.toDataURL("image/png")+'" style="display:block;width:48mm;height:auto;margin:0 auto">' : "<pre>"+esc(text)+"</pre>";
+  w.document.write("<html><head><meta charset='utf-8'><style>@page{size:58mm auto;margin:2mm}body{font-family:sans-serif;font-size:12px;width:54mm}pre{white-space:pre-wrap;margin:0}img{max-width:100%}</style></head><body>"+imgHtml+bodyHtml+"</body></html>");
   w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
 }
 
@@ -915,6 +1006,12 @@ async function printRaw(text){
 function openRcHub(){
   $("sRc").innerHTML = `<h3>ใบเสร็จ</h3>
     <button class="mbtn" onclick="openShopInfo()">ข้อมูลร้านบนใบเสร็จ</button>
+    <label class="small" style="display:block;margin-top:10px">รูปแบบการพิมพ์ใบเสร็จ</label>
+    <select onchange="lsSet('receiptStyle',this.value)">
+      <option value="classic" ${modernReceiptEnabled()?'':'selected'}>มาตรฐาน (เร็ว)</option>
+      <option value="modern" ${modernReceiptEnabled()?'selected':''}>Modern Minimal (กราฟิก)</option>
+    </select>
+    <div class="small">โหมด Modern ใช้เวลาพิมพ์เพิ่มขึ้น สามารถสลับกลับมาตรฐานได้</div>
     <label style="display:block;margin:10px 0"><input type="checkbox" ${lsGet("autoReceipt")==="1"?"checked":""} onchange="lsSet('autoReceipt', this.checked?'1':'0')"> พิมพ์ใบเสร็จอัตโนมัติเมื่อกด "รับเงินแล้ว"</label>
     <label class="small">ค้นหาตามวันที่</label><input type="date" id="rcDate" value="${bkkDate(0)}" onchange="listReceipts()">
     <input id="rcNo" placeholder="หรือพิมพ์เลขที่ใบเสร็จ" inputmode="numeric" oninput="listReceipts()">
