@@ -862,9 +862,10 @@ function imageToRaster(dataUrl){
     const img = new Image();
     img.onload = () => {
       try{
-        const maxW = 160;
-        const w = Math.min(maxW, img.width) & ~7; // ปัดให้หารด้วย 8 ลงตัว
-        const h = Math.round(img.height * (w/img.width));
+        const maxSide = 96; // ลดข้อมูลภาพสำหรับใบเสร็จ โดยไม่แก้ไฟล์โลโก้เดิม
+        const scale = Math.min(1, maxSide / img.width, maxSide / img.height);
+        const w = Math.max(8, Math.floor(img.width * scale / 8) * 8);
+        const h = Math.max(1, Math.min(maxSide, Math.round(img.height * w / img.width)));
         const c = document.createElement("canvas"); c.width=w; c.height=h;
         const ctx = c.getContext("2d");
         ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h);
@@ -905,7 +906,7 @@ async function printRaw(text){
   }
   const w = window.open("","_blank","width=320,height=600");
   if(!w){ alert("เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป"); return; }
-  const imgHtml = SHOPINFO.logo_data ? ('<div style="text-align:center">'+'<img src="'+SHOPINFO.logo_data+'" style="max-width:100%">'+'</div>') : "";
+  const imgHtml = SHOPINFO.logo_data ? ('<div style="text-align:center">'+'<img src="'+SHOPINFO.logo_data+'" style="max-width:25.4mm;max-height:25.4mm;width:auto;height:auto">'+'</div>') : "";
   w.document.write("<html><head><meta charset='utf-8'><style>@page{size:58mm auto;margin:2mm}body{font-family:sans-serif;font-size:12px;width:54mm}pre{white-space:pre-wrap;margin:0}img{max-width:100%}</style></head><body>"+imgHtml+"<pre>"+esc(text)+"</pre></body></html>");
   w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
 }
