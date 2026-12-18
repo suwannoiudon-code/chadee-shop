@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#164d36">
+<title>ชาดี POS — Phase 7.4 V2 ทดลองเสียง</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#183a2c;font:16px/1.5 system-ui,"Noto Sans Thai",sans-serif}header{background:#164d36;color:#fff;padding:18px 20px}header h1{font-size:20px;margin:0}header p{margin:3px 0 0;font-size:13px;color:#d8e9dd}main{max-width:900px;margin:auto;padding:16px;display:grid;gap:14px}section{background:white;border:1px solid #dce6da;border-radius:18px;padding:18px;box-shadow:0 5px 18px #193f2710}h2{font-size:19px;margin:0 0 12px}p{margin:8px 0}.notice{background:#fff5da;border-color:#ead8a7;color:#68460d;padding:12px 16px}.small{font-size:13px;color:#53695b}button,input{font:inherit}button{cursor:pointer;border:0;border-radius:11px;min-height:46px;padding:10px 14px;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#176b3a;color:white}.secondary{background:#edf3ed;color:#18452d}.danger{background:#fff0ec;color:#9a3427}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}.status{padding:13px;background:#eaf3e9;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.prompt{border:2px solid #c18c36;background:#fffaf0;padding:14px;border-radius:12px;margin:12px 0}.prompt[hidden]{display:none!important}.prompt strong{display:block;font-size:18px}.order{border:1px solid #dce6da;border-radius:12px;padding:13px;display:flex;gap:12px;justify-content:space-between;align-items:start;margin:8px 0}.order b{font-size:18px}.pill{border-radius:30px;padding:5px 10px;font-size:13px;font-weight:650;background:#eaf1f8;color:#205181;white-space:nowrap}.pill.accepted{background:#e1f3e1;color:#145d32}.pill.cancelled{background:#fbe9e4;color:#a13d2d}input[type=text]{width:100%;padding:12px;border:1px solid #a8bdae;border-radius:10px;background:white;min-height:46px}form{display:grid;gap:8px}button:focus-visible,input:focus-visible{outline:3px solid #d3a74e;outline-offset:2px}#history{padding-left:20px;max-height:180px;overflow:auto;font-size:14px}#history li{margin:5px 0}button:disabled{pointer-events:none}
+</style>
+</head>
+<body>
+<header><h1>ร้านน้ำปั่นชาดี · POS</h1><p>ระบบควบคุมด้วยเสียง Phase 7.4 V2</p></header>
+<main>
+<section class="notice"><b>โหมดทดลองสำหรับเจ้าของร้าน</b> — ทุกคิวเป็นข้อมูลจำลอง ไม่มีการเชื่อม POS, Supabase หรือการยกเลิกจริง</section>
+<section>
+<h2>สั่งงานด้วยเสียง</h2>
+<p class="small">กดเริ่มฟังหนึ่งครั้ง แล้วพูด “รับออเดอร์คิวหนึ่ง” หรือ “ยกเลิกออเดอร์คิวสอง” ระบบจะทวนคำสั่งและรอคำว่า “ยืนยัน” หรือ “ไม่ยืนยัน”</p>
+<div class="row"><button id="start" class="primary">🎙 เริ่มฟังเสียง</button><button id="stop" class="secondary" disabled>หยุดฟัง</button></div>
+<label class="small"><input type="checkbox" id="speak" checked> อ่านคำสั่งทวนด้วยเสียงเมื่ออุปกรณ์รองรับ</label>
+<div id="status" class="status" role="status" aria-live="polite">พร้อมทดลอง</div>
+<div id="pending" class="prompt" hidden><strong id="pendingText"></strong><p class="small">ยืนยันภายใน 30 วินาที ไม่เช่นนั้นคำสั่งจะหมดอายุ</p><div class="row"><button id="yes" class="primary">ยืนยัน</button><button id="no" class="danger">ไม่ยืนยัน</button></div></div>
+<form id="textForm"><label for="command">พิมพ์คำสั่งแทนเสียง</label><input id="command" type="text" maxlength="100" placeholder="รับออเดอร์คิว 1" autocomplete="off"><button class="secondary" type="submit">ทดลองคำสั่ง</button></form>
+</section>
+<section><h2>ออเดอร์จำลอง</h2><div id="orders"></div><button id="reset" class="secondary">เริ่มข้อมูลทดลองใหม่</button></section>
+<section><h2>ประวัติคำสั่งทดลอง</h2><ol id="history"></ol><p class="small">ข้อมูลหายเมื่อรีเฟรช ไม่มีการเก็บเสียงหรือข้อมูลลูกค้าโดยหน้าเว็บนี้ ระบบรู้จำเสียงของเบราว์เซอร์อาจใช้บริการภายนอก</p></section>
+</main>
+<script>
+// Pure command engine. No network calls, no database, no order API.
+const SEED=[{id:1,name:"ชาไทยเย็น",detail:"หวาน 50% · 1 แก้ว · รับที่ร้าน",status:"new"},{id:2,name:"ชาเขียวปั่น",detail:"หวาน 25% · 1 แก้ว · จัดส่ง",status:"new"},{id:3,name:"โกโก้เย็น",detail:"หวานปกติ · 2 แก้ว · รับที่ร้าน",status:"new"}];
+const normalize=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[๐-๙]/g,c=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(c))).replace(/[\s.,!?。！？]+/g,"");
+const numberMap={"1":1,"หนึ่ง":1,"นึง":1,"2":2,"สอง":2,"3":3,"สาม":3};
+function parseCommand(input){
+ const s=normalize(input);
+ if(s==="ยืนยัน"||s==="ยืนยันคำสั่ง")return {type:"confirm"};
+ if(["ไม่ยืนยัน","ยกเลิกคำสั่ง","ไม่ตกลง","หยุดคำสั่ง"].includes(s))return {type:"reject"};
+ const m=s.match(/^(รับ|ยกเลิก)(?:ออเดอร์|ออร์เดอร์|คำสั่งซื้อ)?คิว(1|2|3|หนึ่ง|นึง|สอง|สาม)$/);
+ if(!m)return {type:"unknown"};
+ return {type:"request",action:m[1]==="รับ"?"accept":"cancel",id:numberMap[m[2]]};
+}
+const labelAction=a=>a==="accept"?"รับออเดอร์":"ยกเลิกออเดอร์";
+class VoiceDemo {
+ constructor(){this.reset();}
+ reset(){this.orders=SEED.map(x=>({...x}));this.pending=null;}
+ clear(){this.pending=null;}
+ handle(input,now=Date.now()){
+  const c=parseCommand(input);
+  if(this.pending&&now>=this.pending.expires){this.clear();return {message:"คำสั่งหมดอายุ กรุณาสั่งใหม่",pending:null};}
+  if(c.type==="reject"){if(!this.pending)return {message:"ไม่มีคำสั่งที่รอยืนยัน",pending:null};this.clear();return {message:"ยกเลิกคำสั่งทดลองแล้ว ออเดอร์ไม่เปลี่ยนแปลง",pending:null};}
+  if(c.type==="confirm"){
+   if(!this.pending)return {message:"ไม่มีคำสั่งที่รอยืนยัน",pending:null};
+   const p=this.pending;this.clear();const o=this.orders.find(x=>x.id===p.id);
+   if(!o||o.status==="cancelled"||(p.action==="accept"&&o.status!=="new"))return {message:"สถานะคิวเปลี่ยนแล้ว ไม่ดำเนินการ",pending:null};
+   o.status=p.action==="accept"?"accepted":"cancelled";
+   return {message:labelAction(p.action)+" คิว "+p.id+" สำเร็จ (จำลอง)",pending:null,applied:true};
+  }
+  if(this.pending)return {message:"มีคำสั่งรอยืนยันอยู่ กรุณาพูด ยืนยัน หรือ ไม่ยืนยัน",pending:this.pending};
+  if(c.type!=="request")return {message:"ไม่เข้าใจคำสั่ง กรุณาระบุรับหรือยกเลิก และเลขคิว 1 ถึง 3 ให้ชัดเจน",pending:null};
+  const o=this.orders.find(x=>x.id===c.id);
+  if(!o||o.status==="cancelled"||(c.action==="accept"&&o.status!=="new"))return {message:"คิวนี้ไม่สามารถทำคำสั่งดังกล่าวได้",pending:null};
+  this.pending={action:c.action,id:c.id,expires:now+30000};
+  return {message:"ขอยืนยัน "+labelAction(c.action)+" คิว "+c.id+" "+o.name,pending:this.pending};
+ }
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),demo=new VoiceDemo(),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,active=false,epoch=0,expiry=null,speaking=false;
+const status=(s)=>{$("status").textContent=s;};
+function render(){
+ $("orders").replaceChildren();
+ for(const o of demo.orders){
+  const card=document.createElement("article");card.className="order";const content=document.createElement("div"),title=document.createElement("b"),detail=document.createElement("div"),badge=document.createElement("span");
+  title.textContent="คิว "+o.id+" · "+o.name;detail.className="small";detail.textContent=o.detail;badge.className="pill "+o.status;badge.textContent={new:"รอรับออเดอร์",accepted:"รับแล้ว",cancelled:"ยกเลิกแล้ว"}[o.status];content.append(title,detail);card.append(content,badge);$("orders").append(card);
+ }
+ const p=demo.pending;$("pending").hidden=!p;if(p)$("pendingText").textContent="ยืนยัน"+labelAction(p.action)+" คิว "+p.id+" หรือไม่?";
+ $("start").disabled=active||!SR;$("stop").disabled=!active;
+}
+function log(message){const item=document.createElement("li");item.textContent=new Date().toLocaleTimeString("th-TH")+" · "+message;$("history").prepend(item);while($("history").children.length>30)$("history").lastChild.remove();}
+function clearExpiry(){if(expiry)clearTimeout(expiry);expiry=null;}
+function stopSession(clear=true){
+ active=false;epoch++;if(recognition){try{recognition.abort();}catch{}recognition=null;}if(window.speechSynthesis)window.speechSynthesis.cancel();speaking=false;
+ if(clear){demo.clear();clearExpiry();}render();
+}
+function scheduleExpiry(){
+ clearExpiry();if(!demo.pending)return;
+ expiry=setTimeout(()=>{demo.clear();stopSession(false);status("คำสั่งหมดอายุ ไม่ได้เปลี่ยนแปลงออเดอร์");render();},Math.max(0,demo.pending.expires-Date.now()));
+}
+function readBack(message,after){
+ if(!$("speak").checked||!window.speechSynthesis||!window.SpeechSynthesisUtterance){after();return;}
+ // Recognition is ended before read-back. Never listen to our own synthesized voice.
+ const e=epoch;let ended=false;const u=new SpeechSynthesisUtterance(message);u.lang="th-TH";speaking=true;
+ function done(){if(ended)return;ended=true;clearTimeout(timer);if(e!==epoch)return;speaking=false;after();}
+ const timer=setTimeout(()=>{if(e===epoch)window.speechSynthesis.cancel();done();},11000);
+ u.onend=done;u.onerror=done;try{window.speechSynthesis.speak(u);}catch{done();}
+}
+function execute(text,voice=false){
+ const res=demo.handle(text);status(res.message);log("ได้ยิน/พิมพ์: "+text+" — "+res.message);render();scheduleExpiry();
+ if(voice&&active){
+  readBack(res.message,()=>{if(!active)return;if(demo.pending)listen();else stopSession(false);});
+ }else if(!voice){readBack(res.message,()=>{});}
+}
+function listen(){
+ if(!active||!SR||speaking)return;
+ const e=epoch,r=new SR();recognition=r;let result="",failed=false;
+ r.lang="th-TH";r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
+ r.onstart=()=>{if(e===epoch)status(demo.pending?"กำลังฟังคำยืนยัน…":"กำลังฟังคำสั่ง…");};
+ r.onresult=ev=>{if(e!==epoch)return;const last=ev.results[ev.results.length-1];if(last&&last.isFinal)result=last[0].transcript;};
+ r.onerror=ev=>{if(e!==epoch)return;failed=true;stopSession(true);status("ใช้ไมค์ไม่สำเร็จ ("+ev.error+") — ลองใหม่หรือพิมพ์คำสั่งแทน");};
+ r.onend=()=>{if(e!==epoch||failed)return;recognition=null;if(!result){stopSession(true);status("ไม่ได้ยินคำสั่ง กรุณาเริ่มฟังใหม่");return;}execute(result,true);};
+ try{r.start();}catch{stopSession(true);status("เปิดไมโครโฟนไม่ได้ กรุณาใช้หน้า HTTPS หรือพิมพ์คำสั่งแทน");}
+}
+$("start").onclick=()=>{if(!SR)return;stopSession(true);active=true;render();listen();};
+$("stop").onclick=()=>{stopSession(true);status("หยุดฟังแล้ว ไม่ได้ดำเนินคำสั่งที่ยังไม่ยืนยัน");};
+$("textForm").onsubmit=e=>{e.preventDefault();const t=$("command").value.trim();if(!t)return;stopSession(false);$("command").value="";execute(t);};
+$("yes").onclick=()=>{stopSession(false);execute("ยืนยัน");};
+$("no").onclick=()=>{stopSession(false);execute("ไม่ยืนยัน");};
+$("reset").onclick=()=>{stopSession(true);demo.reset();$("history").replaceChildren();status("เริ่มข้อมูลจำลองใหม่แล้ว");render();};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&active){stopSession(true);status("หยุดฟังเพราะออกจากหน้า");}});
+if(!SR)status("เบราว์เซอร์นี้ไม่รองรับระบบรู้จำเสียง กรุณาพิมพ์คำสั่งแทน");render();
+</script>
+</body></html>
