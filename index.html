@@ -487,7 +487,7 @@ header .hn{font-size:21px;letter-spacing:.1px}header .hs{color:#e7d1a5}header .l
 .item.phase2-card .phase2-add{transition:transform .18s ease,background .18s ease}
 @media(hover:hover) and (pointer:fine){.item.phase2-card:hover{border-color:#cba66b;transform:translateY(-2px);box-shadow:0 8px 18px #123d2c18}.item.phase2-card:hover .phase2-add{background:#246347;transform:scale(1.08)}}
 .item.phase2-card:active{transform:scale(.985)}.item.phase2-card:active .phase2-add{transform:scale(.9)}
-.photo3d-wrap img{width:100%;max-height:260px;object-fit:cover;border-radius:16px;display:block}
+.photo3d-wrap img{width:100%;height:auto;max-height:none;object-fit:contain;border-radius:16px;display:block;transform:none!important}
 @keyframes cartFeedback4{0%,100%{transform:scale(1)}45%{transform:scale(1.09);color:#fff}}
 .cart-feedback{animation:cartFeedback4 .32s ease-out}
 @media(min-width:700px){.premium-hero{min-height:340px}.hero-stage{padding:12px}.hero-photo-frame{aspect-ratio:1.12}}
@@ -691,7 +691,7 @@ function cartMotionFeedback(){
 function pick(i){
   const m = MENU.find(x=>x.idx===i);
   if(!m)return;
-  const bigPh = PHOTO[i] && isVideoUrl(PHOTO[i]) ? `<video class="phase2-video" src="${esc(PHOTO[i])}" controls playsinline preload="none"></video>` : PHOTO[i] ? `<div class="photo3d-wrap"><img id="pick3d" class="motion-depth" alt="${esc(m.n)}" src="${esc(PHOTO[i])}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;display:block"></div>` : "";
+  const bigPh = PHOTO[i] && isVideoUrl(PHOTO[i]) ? `<video class="phase2-video" src="${esc(PHOTO[i])}" controls playsinline preload="none"></video>` : PHOTO[i] ? `<div class="photo3d-wrap"><img id="pick3d" alt="${esc(m.n)}" src="${esc(PHOTO[i])}"></div>` : "";
   let h = bigPh + `<h3>${esc(m.n)}</h3><div class="small">${priceHtml(m)}</div>`;
   if(m.s){
     const sweetList = (m.sweetLevels && m.sweetLevels.length) ? m.sweetLevels : (m.s3 ? GLOBAL_SWEET3 : GLOBAL_SWEET);
@@ -713,7 +713,7 @@ function pick(i){
   if(m.x){ h += `<div class="grp"><p>บอกความต้องการ</p><textarea id="nt" rows="2" placeholder="เช่น ไม่ใส่น้ำแข็ง"></textarea></div>`; }
   h += `<div class="grp"><p>จำนวนแก้ว</p><div class="checkout-qty"><button type="button" aria-label="ลดจำนวน" onclick="pickQty(-1)">−</button><input type="number" id="qty" min="1" step="1" value="1" inputmode="numeric" aria-label="จำนวนแก้ว"><button type="button" aria-label="เพิ่มจำนวน" onclick="pickQty(1)">+</button></div></div>`;
   h += `<div class="checkout-footer"><div class="checkout-summary"><span>รวมรายการนี้</span><strong id="pickTotal" aria-live="polite"></strong></div><button type="button" class="btn" id="addBtn" onclick="addItem(${i})">ใส่ตะกร้า</button><button type="button" class="btn gray" onclick="closeM('m1')">ยกเลิก</button></div>`;
-  $("s1").innerHTML = h; $("m1").classList.add("show"); $("s1").scrollTop=0; initTilt3D($("pick3d"));
+  $("s1").innerHTML = h; $("m1").classList.add("show"); $("s1").scrollTop=0;
   $("s1").oninput=()=>updatePickTotal(i); $("s1").onchange=()=>updatePickTotal(i);
   $("qty").addEventListener("blur",()=>{$("qty").value=quantity($("qty").value);updatePickTotal(i);});
   $("qty").dataset.idx=i; updatePickTotal(i);
