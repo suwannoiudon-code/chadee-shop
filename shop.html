@@ -820,7 +820,7 @@ function receiptText(rc){
   L.push(bkkStr(rc.issued_at));
   L.push("คิว "+rc.order_id+"  "+(rc.nickname||""));
   L.push(D);
-  for(const c of (rc.items||[])){ L.push(c.name); L.push("  "+c.qty+" x "+c.unit+" = "+(c.unit*c.qty)); const d=line(c); if(d) L.push("  "+d); }
+  for(const c of (rc.items||[])){ L.push(c.name); L.push("  "+c.qty+" x "+c.unit+" บาท = "+(c.unit*c.qty)+" บาท"); const d=line(c); if(d) L.push("  "+d); }
   L.push(D);
   L.push("รวม "+rc.total+" บาท");
   L.push("ชำระโดย "+(rc.pay_method==="cash"?"เงินสด":"พร้อมเพย์"));
