@@ -10,6 +10,9 @@
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+/* Prevent accidental pull-to-refresh on the owner POS without blocking normal scrolling. */
+html, body { overscroll-behavior-y: none; }
+
 body{
   margin:0;
   font-family:"Kanit",system-ui,"Noto Sans Thai",sans-serif;
